@@ -1,0 +1,27 @@
+.categorySection {
+  background: #fff;
+  border-radius: 12px;
+  padding: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.categoryTabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tab {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 8px 0;
+  background: #fff;
+  font-size: 14px;
+  color: #374151;
+}
+
+.tabActive {
+  background: #f0f0f0;
+  border-color: #d1d5db;
+  font-weight: 600;
+}
