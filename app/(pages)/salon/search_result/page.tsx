@@ -13,133 +13,147 @@ export default function SearchResultPage() {
   const router = useRouter();
 
   const images = ["サービス画像1", "サービス画像2", "サービス画像3"];
+  const [isFavorite, setIsFavorite] = useState(false);
 
   return (
-    <div className={styles.page}>
-      <div className={styles.pageInner}>
-        <div className={styles.content}>
+    <div className="page-root">
+      <div className="page-inner">
+        <div className="page-content">
           <CategoryTabs
             categories={categories}
             selected={selectedCategory}
             onSelect={setSelectedCategory}
           />
 
-          <section className={styles.card}>
-            <div className={styles.summaryHeader}>
-              <div className={styles.summaryTitle}>検索内容</div>
+          <section className="card">
+            <div className="header-row">
+              <h2 className="text-m-bold">検索内容</h2>
               <button
-                className={styles.backButton}
+                className="button-secondary text-s-medium px-3 py-1"
                 onClick={() => router.push("/salon")}
               >
                 検索に戻る
               </button>
             </div>
+            <div className="section-divider--tight" />
 
-            <div className={styles.summaryList}>
-              <div className={styles.summaryRow}>
-                <div>サロン名</div>
-                <div>サロンABC</div>
-              </div>
-              <div className={styles.summaryRow}>
-                <div>日付</div>
-                <div>指定なし</div>
-              </div>
-              <div className={styles.summaryRow}>
-                <div>駅</div>
-                <div>渋谷</div>
-              </div>
-              <div className={styles.summaryRow}>
-                <div>メニュー</div>
-                <div className={styles.tagList}>
-                  <span className={styles.tag}>カット</span>
-                  <span className={styles.tag}>カラー</span>
+            <div className="text-m-medium">
+              <div className="definition-list">
+                <div className="definition-row">
+                  <div>サロン名</div>
+                  <div>サロンABC</div>
+                </div>
+
+                <div className="definition-row">
+                  <div>日付</div>
+                  <div>指定なし</div>
+                </div>
+
+                <div className="definition-row">
+                  <div>駅</div>
+                  <div>渋谷</div>
+                </div>
+
+                <div className="definition-row">
+                  <div>メニュー</div>
+                  <div className="tag-list">
+                    <span className="tag">カット</span>
+                    <span className="tag">カラー</span>
+                  </div>
                 </div>
               </div>
             </div>
-          </section>
 
-          <section className={styles.card}>
-            <div className={styles.resultHeader}>
-              <div className={styles.resultTags}>
-                <span className={styles.tag}>カット</span>
-                <span className={styles.tag}>カラー</span>
+            <section className="section-box">
+              <div className="header-row">
+                <div className="tag-list">
+                  <span className="tag">カット</span>
+                  <span className="tag">カラー</span>
+                </div>
+                <button
+                  type="button"
+                  aria-label="お気に入り"
+                  onClick={() => setIsFavorite((v) => !v)}
+                  className={`text-m-bold leading-none
+                    inline-flex items-center justify-center
+                    w-5 h-5
+                    transition
+                    ${isFavorite ? "text-red-500" : "text-gray-400"}
+                  `}
+                >
+                  {isFavorite ? "♥" : "♡"}
+                </button>
               </div>
-              <button className={styles.favorite}>♡</button>
-            </div>
 
-            <h3 className={styles.serviceTitle}>サービス名</h3>
-            <div className={styles.serviceMeta}>
-              <span>¥4,500</span>
-              <span>施術時間の目安：90分</span>
-            </div>
+              <h3 className="text-m-bold">
+                サービス名サービス名サービス名サービス名サービス名....
+              </h3>
+              <div className="header-row text-m-medium">
+                <span>¥4,500</span>
+                <span>施術時間の目安：90分</span>
+              </div>
 
-            <div className={styles.innerBox}>
-              <div className={styles.iconTextRow}>
-                <span className={styles.setMenuIcon} />
+              <div className="section-divider--normal" />
+              <div className="icon-text-row text-s-medium">
+                <span className="icon-square" />
                 <span>サロン名</span>
               </div>
 
-              <div className={styles.iconTextRow}>
-                <span className={styles.setMenuIcon} />
+              <div className="icon-text-row text-s-medium">
+                <span className="icon-square" />
                 <span>東京都 渋谷区 道玄坂 1-1-1 渋谷マークシティ17F</span>
               </div>
 
-              <div className={styles.iconTextRow}>
-                <span className={styles.setMenuIcon} />
+              <div className="icon-text-row text-s-medium">
+                <span className="icon-square" />
                 <span>渋谷駅 徒歩5分</span>
               </div>
 
-              <button className={styles.buttonOutline}>サロン詳細を見る</button>
-            </div>
+              <button className="button-primary">サロン詳細を見る</button>
+              <div className="section-divider--normal" />
 
-            <div className={styles.section}>
-              <div className={styles.innerBox}>
-                <div className={styles.detailArea}>
-                  <div className={styles.serviceImages}>
-                    {images.map((img, index) => (
-                      <div key={index} className={styles.serviceImage}>
-                        {img}
-                      </div>
-                    ))}
+              <div className={styles.serviceImages}>
+                {images.map((img, index) => (
+                  <div key={index} className={styles.serviceImage}>
+                    {img}
                   </div>
-
-                  <p className={styles.serviceDescription}>
-                    サービス説明・アピール文サービス説明・アピール文サービス説明・アピール文サービス説明・アピール文サービス説明・アピール文…
-                  </p>
-
-                  <button className={styles.buttonOutline}>
-                    メニュー詳細を見る
-                  </button>
-
-                  <div className={styles.setMenuHeader}>
-                    <span className={styles.setMenuIcon} />
-                    無料セットメニュー
-                  </div>
-
-                  <div className={styles.setMenuGrid}>
-                    {[1, 2, 3].map((i) => (
-                      <div key={i} className={styles.setMenuCard}>
-                        <div className={styles.setMenuRow}>
-                          <div>セットメニュー名XXXXXX</div>
-                          <div className={styles.setMenuPrice}>
-                            通常価格
-                            <span className={styles.originalPrice}>¥5,000</span>
-                            <span className={styles.priceArrow}>→</span>
-                            <span className={styles.freePrice}>無料！</span>
-                          </div>
-                          <div>施術時間の目安：90分</div>
-                          <div>サロン名 サロン名</div>
-                          <div>渋谷駅 徒歩5分</div>
-                          <button className={styles.buttonGray}>
-                            セット予約する
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                ))}
               </div>
-            </div>
+
+              <p className="text-s-medium">
+                サービス説明・アピール文サービス説明・アピール文サービス説明・アピール文サービス説明・アピール文サービス説明・アピール文…
+              </p>
+
+              <button className="button-primary">メニュー詳細を見る</button>
+              <div className="section-divider--normal" />
+
+              <div className="icon-text-row text-m-bold">
+                <span className="icon-square" />
+                無料セットメニュー
+              </div>
+
+              <div className={styles.setMenuGrid}>
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className={styles.setMenuCard}>
+                    <div className="text-s-medium flex flex-col gap-1">
+                      <div>セットメニュー名XXXXXX</div>
+                      <div className="text-m-bold">
+                        通常価格
+                        <span className="text-m-bold line-through">¥5,000</span>
+                        <span className="text-m-bold"> → </span>
+                        <span className="text-m-bold">無料！</span>
+                      </div>
+                      <div>施術時間の目安：90分</div>
+                      <div>サロン名 サロン名</div>
+                      <div>渋谷駅 徒歩5分</div>
+                      <button className="button-secondary">
+                        セット予約する
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
           </section>
         </div>
       </div>

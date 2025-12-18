@@ -1,0 +1,20 @@
+.setMenuGrid {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x mandatory;
+}
+
+.setMenuCard {
+  flex: 0 0 60%;
+  background: #f3f4f6;
+  border-radius: 3px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  scroll-snap-align: start;
+}

@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import BottomNav from "../../components/BottomNav";
 import CategoryTabs from "../../components/CategoryTabs";
-import styles from "./page.module.css";
 import { useRouter } from "next/navigation";
 
 type MenuKey = string;
@@ -109,26 +108,24 @@ export default function SalonPage() {
     router.push("/salon/search_result");
   };
 
-  console.log("styles.page", styles.page);
-
   return (
-    <div className={styles.page}>
-      <div className={styles.pageInner}>
-        <div className={styles.content}>
+    <div className="page-root">
+      <div className="page-inner">
+        <div className="page-content">
           <CategoryTabs
             categories={categories}
             selected={selectedCategory}
             onSelect={setSelectedCategory}
           />
 
-          <section className={styles.card}>
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor="salonName">
+          <section className="card">
+            <div className="field">
+              <label className="text-m-bold" htmlFor="salonName">
                 サロン名
               </label>
               <input
                 id="salonName"
-                className={styles.input}
+                className="input placeholder:text-[12px]"
                 type="text"
                 placeholder="例）adcot"
                 value={salonName}
@@ -136,9 +133,9 @@ export default function SalonPage() {
               />
             </div>
 
-            <div className={styles.field}>
-              <div className={styles.label}>日付</div>
-              <div className={styles.dateGrid}>
+            <div className="field">
+              <div className="text-m-bold">日付</div>
+              <div className="grid grid-cols-4 gap-1">
                 {dateOptions.map((option) => {
                   const isActive = selectedDateKey === option.key;
                   const subLabel =
@@ -149,30 +146,33 @@ export default function SalonPage() {
                     <button
                       key={option.key}
                       type="button"
-                      className={`${styles.dateButton} ${
-                        isActive ? styles.dateButtonActive : ""
-                      }`}
+                      className={[
+                        isActive ? "button-primary" : "button-secondary",
+                        "flex flex-col gap-1 px-1.5 py-2.5",
+                      ].join(" ")}
                       onClick={() => handleDateSelect(option.key)}
                     >
-                      <span className={styles.dateButtonLabel}>
+                      <span className="text-m-bold">
                         {option.key === "custom"
-                          ? `${option.label} 📅`
+                          ? `${option.label}`
                           : option.label}
                       </span>
-                      <span className={styles.dateButtonSub}>{subLabel}</span>
+                      <span className="text-m-medium opacity-90">
+                        {subLabel}
+                      </span>
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor="station">
+            <div className="field">
+              <label className="text-m-bold" htmlFor="station">
                 駅
               </label>
               <input
                 id="station"
-                className={styles.input}
+                className="input placeholder:text-[12px]"
                 type="text"
                 placeholder="例）東京駅"
                 value={station}
@@ -180,18 +180,18 @@ export default function SalonPage() {
               />
             </div>
 
-            <div className={styles.field}>
-              <div className={styles.label}>メニュー</div>
-              <div className={styles.menuGrid}>
+            <div className="field">
+              <div className="text-m-bold">メニュー</div>
+              <div className="select-grid">
                 {menuItems.map((menu) => {
                   const isSelected = selectedMenus.includes(menu);
                   return (
                     <button
                       key={menu}
                       type="button"
-                      className={`${styles.menuButton} ${
-                        isSelected ? styles.menuButtonActive : ""
-                      }`}
+                      className={
+                        isSelected ? "button-primary" : "button-secondary"
+                      }
                       onClick={() => handleMenuToggle(menu)}
                     >
                       {menu}
@@ -201,17 +201,17 @@ export default function SalonPage() {
               </div>
             </div>
 
-            <div className={styles.actionRow}>
+            <div className="action-row">
               <button
                 type="button"
-                className={styles.clearButton}
+                className="button-secondary"
                 onClick={handleClear}
               >
                 クリア
               </button>
               <button
                 type="button"
-                className={styles.searchButton}
+                className="button-primary action-main "
                 onClick={handleSearch}
               >
                 検索する
