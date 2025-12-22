@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import CategoryTabs from "../../../components/CategoryTabs";
 import BottomNav from "../../../components/BottomNav";
-import styles from "./page.module.css";
+import Link from "next/link";
 
 const categories = ["ヘア", "ネイル", "まつ毛", "リラク", "エステ"];
 
@@ -14,6 +14,9 @@ export default function SearchResultPage() {
 
   const images = ["サービス画像1", "サービス画像2", "サービス画像3"];
   const [isFavorite, setIsFavorite] = useState(false);
+  const params = useParams();
+  const salonId = params.id as string;
+  const menuDetailId = params.id as string;
 
   return (
     <div className="page-root">
@@ -108,13 +111,16 @@ export default function SearchResultPage() {
                 <span className="icon-square" />
                 <span>渋谷駅 徒歩5分</span>
               </div>
-
-              <button className="button-primary">サロン詳細を見る</button>
+              <Link href={`/salon/${salonId}/salon_detail`}>
+                <button className="button-primary w-full">
+                  サロン詳細を見る
+                </button>
+              </Link>
               <div className="section-divider--normal" />
 
-              <div className={styles.serviceImages}>
+              <div className="serviceImages">
                 {images.map((img, index) => (
-                  <div key={index} className={styles.serviceImage}>
+                  <div key={index} className="serviceImage">
                     {img}
                   </div>
                 ))}
@@ -124,7 +130,11 @@ export default function SearchResultPage() {
                 サービス説明・アピール文サービス説明・アピール文サービス説明・アピール文サービス説明・アピール文サービス説明・アピール文…
               </p>
 
-              <button className="button-primary">メニュー詳細を見る</button>
+              <Link href={`/salon/${menuDetailId}/menu_detail`}>
+                <button className="button-primary w-full">
+                  メニュー詳細を見る
+                </button>
+              </Link>
               <div className="section-divider--normal" />
 
               <div className="icon-text-row text-m-bold">
@@ -132,9 +142,9 @@ export default function SearchResultPage() {
                 無料セットメニュー
               </div>
 
-              <div className={styles.setMenuGrid}>
+              <div className="setMenuGrid">
                 {[1, 2, 3].map((i) => (
-                  <div key={i} className={styles.setMenuCard}>
+                  <div key={i} className="setMenuCard">
                     <div className="text-s-medium flex flex-col gap-1">
                       <div>セットメニュー名XXXXXX</div>
                       <div className="text-m-bold">
