@@ -17,6 +17,7 @@ export default function SalonMenuPage() {
   const serviceImages = ["イメージ画像1", "イメージ画像2", "イメージ画像3"];
   const salonId = params.id as string;
   const menuDetailId = params.id as string;
+  const reserveId = params.id as string;
 
   return (
     <div className="page-root">
@@ -164,9 +165,11 @@ export default function SalonMenuPage() {
               </button>
             </Link>
             <div className="section-divider--normal" />
-            <button className="button-secondary w-full">
-              セットで予約する
-            </button>
+            <Link href={`/salon/${reserveId}/menu_reserve`}>
+              <button className="button-secondary w-full">
+                セットで予約する
+              </button>
+            </Link>
           </section>
         </div>
       </div>

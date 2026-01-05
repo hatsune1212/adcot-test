@@ -2,21 +2,33 @@
 
 import MenuFilterContent from "./ MenuFilterContent";
 import styles from "./MenuFilterModal.module.css";
+import type { Category, Tag } from "../page";
+
+type FilterCondition = {
+  categories: Category[];
+  tags: Tag[];
+};
 
 type Props = {
   isOpen: boolean;
   onClose: () => void;
-  menuItems: string[];
-  selectedMenus: string[];
-  onChange: (menus: string[]) => void;
+  onApply: (condition: FilterCondition) => void;
+  setMenus: Record<Category, readonly Tag[]>;
+  mainSelectedMenus: Tag[];
+  setSelectedMenus: Record<Category, Tag[]>;
+  onChangeMain: (menus: Tag[]) => void;
+  onChangeSet: (menus: Record<Category, Tag[]>) => void;
 };
 
 export default function MenuFilterModal({
   isOpen,
   onClose,
-  menuItems,
-  selectedMenus,
-  onChange,
+  onApply,
+  setMenus,
+  mainSelectedMenus,
+  setSelectedMenus,
+  onChangeMain,
+  onChangeSet,
 }: Props) {
   if (!isOpen) return null;
 
@@ -24,9 +36,12 @@ export default function MenuFilterModal({
     <div className={styles.modalOverlay}>
       <div className={styles.modalSheet}>
         <MenuFilterContent
-          menuItems={menuItems}
-          selectedMenus={selectedMenus}
-          onChange={onChange}
+          setMenus={setMenus}
+          mainSelectedMenus={mainSelectedMenus}
+          setSelectedMenus={setSelectedMenus}
+          onChangeMain={onChangeMain}
+          onChangeSet={onChangeSet}
+          onApply={onApply}
           onClose={onClose}
         />
       </div>

@@ -17,6 +17,7 @@ export default function SearchResultPage() {
   const params = useParams();
   const salonId = params.id as string;
   const menuDetailId = params.id as string;
+  const reserveId = params.id as string;
 
   return (
     <div className="page-root">
@@ -156,9 +157,11 @@ export default function SearchResultPage() {
                       <div>施術時間の目安：90分</div>
                       <div>サロン名 サロン名</div>
                       <div>渋谷駅 徒歩5分</div>
-                      <button className="button-secondary">
-                        セット予約する
-                      </button>
+                      <Link href={`/salon/${reserveId}/menu_reserve`}>
+                        <button className="button-secondary w-full">
+                          セット予約する
+                        </button>
+                      </Link>
                     </div>
                   </div>
                 ))}
