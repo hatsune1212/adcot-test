@@ -23,16 +23,26 @@ const addDays = (date: Date, days: number) => {
   return d;
 };
 
+const getMonday = (date: Date) => {
+  const d = new Date(date);
+  const day = d.getDay();
+  const diff = day === 0 ? -6 : 1 - day; // 日曜の場合は前の月曜日に戻る
+  d.setDate(d.getDate() + diff);
+  d.setHours(0, 0, 0, 0);
+  return d;
+};
+
 export default function ReservationCalendar({
   startHour = DEFAULT_START,
   endHour = DEFAULT_END,
   onSelect,
 }: Props) {
   const today = useMemo(() => getToday(), []);
-  // TODO: getDayが1の日付を週の始まりに設定
-  const [weekStart, setWeekStart] = useState<Date>(today);
 
-  const canGoPrev = weekStart.getTime() > today.getTime();
+  const [weekStart, setWeekStart] = useState<Date>(() => getMonday(today));
+
+  const thisWeekMonday = useMemo(() => getMonday(today), [today]);
+  const canGoPrev = weekStart.getTime() > thisWeekMonday.getTime();
 
   const days = useMemo(
     () => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)),
@@ -55,9 +65,11 @@ export default function ReservationCalendar({
       <div className="text-m-bold text-center">予約可能日時</div>
       <div className="flex items-center justify-between text-m-medium">
         <button
-          className="button-secondary"
+          className={`button-secondary ${
+            !canGoPrev ? "opacity-40 cursor-not-allowed" : ""
+          }`}
           disabled={!canGoPrev}
-          onClick={() => canGoPrev && setWeekStart(addDays(weekStart, -7))}
+          onClick={() => setWeekStart(addDays(weekStart, -7))}
         >
           ← 前の1週間
         </button>
@@ -78,7 +90,7 @@ export default function ReservationCalendar({
                 日時
               </th>
               {days.map((d, i) => {
-                const isPast = d < today;
+                const isPast = d.getTime() < today.getTime();
                 return (
                   <th
                     key={i}

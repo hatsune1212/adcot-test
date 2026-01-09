@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useParams, usePathname, useRouter } from "next/navigation";
-import CategoryTabs from "../../../../components/CategoryTabs";
-import BottomNav from "../../../../components/BottomNav";
+import CategoryTabs from "../../../components/CategoryTabs";
+import BottomNav from "../../../components/BottomNav";
 import Link from "next/link";
 
 const categories = ["ヘア", "ネイル", "まつ毛", "リラク", "エステ"];

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import styles from "./Header.module.css";
-import { getUserName } from "../utils/LocalStorage";
+import { getUserName } from "../../../utils/LocalStorage";
 
 export default function Header() {
   const userName = getUserName() ?? "ゲスト";

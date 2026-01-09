@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
-import CategoryTabs from "../../../../components/CategoryTabs";
-import BottomNav from "../../../../components/BottomNav";
+import CategoryTabs from "../../../components/CategoryTabs";
+import BottomNav from "../../../components/BottomNav";
 import Link from "next/link";
 import MenuFilterModal from "./_components/MenuFilterModal";
 

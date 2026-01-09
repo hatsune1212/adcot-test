@@ -1,0 +1,52 @@
+/* app/components/Footer.module.css */
+
+.footer {
+  width: 100%;
+  background: #f9fafb;
+  border-top: 2px solid #e5e7eb;
+}
+
+.inner {
+  width: 100%;
+  padding: 20px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 0px;
+}
+
+.links {
+  display: flex;
+  justify-content: center;
+  gap: 60px;
+  font-size: 13px;
+}
+
+.link {
+  color: #4b5563;
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+  color: #111827;
+}
+
+.bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #6b7280;
+}
+
+.logoBox {
+  width: 140px;
+  height: 36px;
+  background: #9ca3af;
+  color: #ffffff;
+  font-size: 12px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
