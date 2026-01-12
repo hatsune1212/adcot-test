@@ -1,13 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import styles from "./Sidebar.module.css";
 import Link from "next/link";
 
-
 export default function Sidebar() {
-  const [openSalon, setOpenSalon] = useState(true);
-
   return (
     <aside className={styles.sidebar}>
       <nav className={styles.nav}>
@@ -15,40 +11,40 @@ export default function Sidebar() {
           <Link href="/admin/reservation_list" className={styles.groupHeader}>
             <div className={styles.groupLeft}>
               <div className="icon-square" />
+              <div />
               <span className={styles.groupTitle}>予約</span>
             </div>
-            <span className={styles.chevron}>⌄</span>
           </Link>
         </div>
 
         <div className={styles.group}>
-          <div className={styles.groupHeader}>
+          <Link href="/admin/salon_list" className={styles.groupHeader}>
             <div className={styles.groupLeft}>
               <div className="icon-square" />
-              <span className={styles.groupTitle}>メニュー</span>
+              <div />
+              <span className={styles.groupTitle}>サロン</span>
             </div>
-            <span className={styles.chevron}>⌄</span>
-          </div>
+          </Link>
         </div>
 
         <div className={styles.group}>
-          <div
-            className={styles.groupHeader}
-            onClick={() => setOpenSalon(!openSalon)}
-          >
+          <Link href="/admin/admin_account" className={styles.groupHeader}>
             <div className={styles.groupLeft}>
               <div className="icon-square" />
-              <span className={styles.groupTitle}>サロン設定</span>
+              <div />
+              <span className={styles.groupTitle}>管理者</span>
             </div>
-            <span className={styles.chevron}>{openSalon ? "⌃" : "⌄"}</span>
-          </div>
+          </Link>
+        </div>
 
-          {openSalon && (
-            <div className={styles.sub}>
-              <div className={styles.subItem}>基本設定</div>
-              <div className={styles.subItem}>予約カレンダー設定</div>
+        <div className={styles.group}>
+          <Link href="/admin/notice_list" className={styles.groupHeader}>
+            <div className={styles.groupLeft}>
+              <div className="icon-square" />
+              <div />
+              <span className={styles.groupTitle}>お知らせ</span>
             </div>
-          )}
+          </Link>
         </div>
       </nav>
     </aside>

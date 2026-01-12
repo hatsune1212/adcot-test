@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import styles from "./Header.module.css";
 
 export default function Header() {
@@ -13,14 +14,16 @@ export default function Header() {
             <div className={styles.utilityIcon} />
             <span>ご利用ガイド</span>
           </div>
-          <div className={styles.utilityItem}>
+
+          <Link href="/admin/notice_list" className={styles.utilityItem}>
             <div className={styles.utilityIcon} />
             <span>お知らせ</span>
-          </div>
-          <div className={styles.utilityItem}>
+          </Link>
+
+          <Link href="/admin/admin_account" className={styles.utilityItem}>
             <div className={styles.utilityIcon} />
             <span>アカウント</span>
-          </div>
+          </Link>
         </div>
       </div>
     </header>

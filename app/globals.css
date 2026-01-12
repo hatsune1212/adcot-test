@@ -119,6 +119,22 @@ body {
          focus:ring-gray-300;
   }
 
+  .square-button {
+    @apply inline-flex items-center justify-center
+         rounded-[10px] border
+         text-[12px] font-medium
+         whitespace-nowrap
+         transition
+         focus:outline-none focus:ring-2 focus:ring-offset-1
+
+         bg-white border-gray-300
+         text-gray-800
+
+         hover:bg-gray-100
+         focus:ring-gray-300
+         px-5 py-2;
+  }
+
   /* Forms */
   .input {
     @apply rounded-[10px]
@@ -210,6 +226,32 @@ body {
 
   .page-tabs.boxed {
     @apply bg-white rounded-xl shadow-sm overflow-hidden;
+  }
+
+  /* ページネーション */
+  .list-scroll {
+    max-height: 720px; /* 30件想定 */
+    overflow-y: auto;
+  }
+  .pagination {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .pagination-button {
+    width: 32px;
+    height: 32px;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #4b5563;
+  }
+
+  .pagination-button.is-active {
+    font-weight: bold;
+    border-color: #111827;
+    color: #111827;
   }
 
   /* Titles */
@@ -367,5 +409,53 @@ body {
   /* Buttons  */
   .button-xs {
     @apply px-2 py-1 text-[11px];
+  }
+
+  @layer components {
+    .form-input {
+      @apply w-full
+      border
+      border-gray-300
+      rounded-md
+      px-4
+      py-2
+      text-base text-[12px] font-medium
+      text-gray-900
+      placeholder:text-gray-400
+      focus:outline-none
+      focus:border-gray-500;
+    }
+
+    .form-select {
+      @apply border
+      border-gray-300
+      rounded-md
+      px-4
+      py-2
+      text-base text-[12px] font-medium
+      text-gray-900
+      bg-white
+      focus:outline-none
+      focus:border-gray-500;
+    }
+
+    .form-textarea {
+      @apply w-full
+      border
+      border-gray-300
+      rounded-md
+      px-4
+      py-3
+      text-base text-[12px] font-medium
+      text-gray-900
+      placeholder:text-gray-400
+      resize-y
+      focus:outline-none
+      focus:border-gray-500;
+    }
+
+    .form-label {
+      @apply text-base text-[12px] font-medium text-gray-700;
+    }
   }
 }
