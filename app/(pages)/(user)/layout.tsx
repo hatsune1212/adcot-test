@@ -1,15 +1,8 @@
 "use client";
 
-import "../../globals.css";
 import type { ReactNode } from "react";
-import Footer from "./components/Footer";
-import Header from "./components/Header";
-
-
-// export const metadata: Metadata = {
-//   title: "Admire come true",
-//   description: "",
-// };
+import Footer from "./_components/Footer";
+import Header from "./_components/Header";
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

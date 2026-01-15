@@ -1,9 +1,14 @@
 import Link from "next/link";
 import styles from "./Header.module.css";
 import { getUserName } from "../../../utils/LocalStorage";
+import { useEffect, useState } from "react";
 
 export default function Header() {
-  const userName = getUserName() ?? "ゲスト";
+  const [userName, setUserName] = useState("");
+
+  useEffect(() => {
+    setUserName(getUserName() ?? "");
+  });
 
   return (
     <header className={styles.header}>

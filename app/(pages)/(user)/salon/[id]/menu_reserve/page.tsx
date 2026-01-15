@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import BottomNav from "../../../components/BottomNav";
+import BottomNav from "../../../_components/BottomNav";
 import ReservationCalendar from "./components/ReservationCalendar";
 
 export default function Pages() {

@@ -1,0 +1,65 @@
+"use client";
+
+import { useRouter, useSearchParams } from "next/navigation";
+
+export default function PasswordSettingPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const type = searchParams.get("type") ?? "salon";
+
+  const backToLogin = type === "admin" ? "/admin/login" : "/salon/login";
+
+  return (
+    <div>
+      <h1 className="text-[20px] text-center text-gray-800 mb-5 mx-35">
+        パスワード設定
+      </h1>
+
+      <div className="space-y-4 ">
+        <div className="field">
+          <label className="field-label">パスワード</label>
+          <div className="relative">
+            <input
+              type="password"
+              placeholder="8〜64桁の英字、数字、記号を含むパスワード"
+              className="input h-11 w-full"
+              autoComplete="new-password"
+            />
+            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 select-none">
+              👀
+            </span>
+          </div>
+        </div>
+
+        <div className="field ">
+          <label className="field-label">パスワード確認</label>
+          <div className="relative">
+            <input
+              type="password"
+              placeholder="再入力してください"
+              className="input h-11 w-full"
+              autoComplete="new-password"
+            />
+            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 select-none">
+              👀
+            </span>
+          </div>
+        </div>
+
+        <p className="text-[11px] text-gray-600 leading-5">
+          利用可能な記号は以下となります
+          <br />! " # $ % & ( ) * + , - . / : ; &lt; = &gt; ? @ [ \ ] ^ _ ` ~
+        </p>
+
+        <div className="pt-0 flex justify-center">
+          <button
+            className="square-button px-12 py-2.5 text-[13px] font-medium"
+            onClick={() => router.push(backToLogin)}
+          >
+            確定
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import BottomNav from "../components/BottomNav";
-import CategoryTabs from "../components/CategoryTabs";
+import BottomNav from "../_components/BottomNav";
+import CategoryTabs from "../_components/CategoryTabs";
 import { useRouter } from "next/navigation";
 
 type MenuKey = string;
