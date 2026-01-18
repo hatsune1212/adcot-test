@@ -32,7 +32,7 @@ body {
   }
 
   .page-content {
-    @apply flex flex-col gap-4;
+    @apply flex flex-col gap-3;
   }
 
   /* sections */
@@ -42,8 +42,8 @@ body {
 
   .section-box {
     @apply border border-gray-200 rounded-md
-           px-3 py-2.5
-           flex flex-col gap-1.5;
+           px-3 py-3.5
+           flex flex-col gap-2.5;
   }
 
   /* Text */
@@ -152,15 +152,15 @@ body {
 
   /* Lists / tags */
   .definition-list {
-    @apply flex flex-col gap-2;
+    @apply flex flex-col gap-3 px-3;
   }
 
   .definition-row {
-    @apply grid grid-cols-[80px_1fr] gap-2;
+    @apply grid grid-cols-[80px_1fr] gap-5;
   }
 
   .tag-list {
-    @apply flex flex-wrap gap-1.5;
+    @apply flex flex-wrap gap-2.5;
   }
 
   .tag {
@@ -204,7 +204,7 @@ body {
 
   /* Page Tabs */
   .page-tabs {
-    @apply flex border-b border-gray-200;
+    @apply flex border-b border-gray-200 py-1;
   }
 
   .page-tabs > button {
@@ -284,7 +284,7 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 12px;
+    font-size: 11px;
     scroll-snap-align: start;
   }
 
@@ -316,7 +316,7 @@ body {
     scroll-snap-type: x mandatory;
   }
   .setMenuCard {
-    flex: 0 0 60%;
+    flex: 0 0 75%;
     background: #f3f4f6;
     border-radius: 3px;
     padding: 12px;

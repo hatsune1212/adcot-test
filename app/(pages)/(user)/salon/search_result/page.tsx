@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import CategoryTabs from "../../components/CategoryTabs";
-import BottomNav from "../../components/BottomNav";
+import CategoryTabs from "../../_components/CategoryTabs";
+import BottomNav from "../../_components/BottomNav";
 import Link from "next/link";
 
 const categories = ["ヘア", "ネイル", "まつ毛", "リラク", "エステ"];
@@ -54,7 +54,7 @@ export default function SearchResultPage() {
                 </div>
 
                 <div className="definition-row">
-                  <div>駅</div>
+                  <div>最寄駅</div>
                   <div>渋谷</div>
                 </div>
 
@@ -89,37 +89,14 @@ export default function SearchResultPage() {
                 </button>
               </div>
 
-              <h3 className="text-m-bold">
-                サービス名サービス名サービス名サービス名サービス名....
-              </h3>
-              <div className="header-row text-m-medium">
+              <h3 className="text-m-bold">人気メニュー！カット／カラー</h3>
+              <div className="flex justify-between text-m-medium">
                 <span>¥4,500</span>
-                <span>施術時間の目安：90分</span>
+                <span>時間目安：90分</span>
               </div>
 
-              <div className="section-divider--normal" />
-              <div className="icon-text-row text-s-medium">
-                <span className="icon-square" />
-                <span>サロン名</span>
-              </div>
-
-              <div className="icon-text-row text-s-medium">
-                <span className="icon-square" />
-                <span>東京都 渋谷区 道玄坂 1-1-1 渋谷マークシティ17F</span>
-              </div>
-
-              <div className="icon-text-row text-s-medium">
-                <span className="icon-square" />
-                <span>渋谷駅 徒歩5分</span>
-              </div>
-              <Link href={`/salon/${salonId}/salon_detail`}>
-                <button className="button-primary w-full">
-                  サロン詳細を見る
-                </button>
-              </Link>
-              <div className="section-divider--normal" />
-
-              <div className="serviceImages">
+              <div className="section-divider--tight" />
+              <div className="serviceImages gap-2 mb-2">
                 {images.map((img, index) => (
                   <div key={index} className="serviceImage">
                     {img}
@@ -131,7 +108,7 @@ export default function SearchResultPage() {
                 サービス説明・アピール文サービス説明・アピール文サービス説明・アピール文サービス説明・アピール文サービス説明・アピール文…
               </p>
 
-              <Link href={`/salon/${menuDetailId}/menu_detail`}>
+              <Link href={`/salon/${menuDetailId}/detail`}>
                 <button className="button-primary w-full">
                   メニュー詳細を見る
                 </button>
@@ -146,18 +123,32 @@ export default function SearchResultPage() {
               <div className="setMenuGrid">
                 {[1, 2, 3].map((i) => (
                   <div key={i} className="setMenuCard">
-                    <div className="text-s-medium flex flex-col gap-1">
-                      <div>セットメニュー名XXXXXX</div>
+                    <div className="text-s-medium flex flex-col gap-3">
+                      <div className="header-row">
+                        <div>セットメニュー名XXXXXX</div>
+                        <Link href={`/salon/${menuDetailId}/detail`}>
+                          <button className="button-secondary text-[10px] px-1.5 py-0.5">
+                            メニュー詳細を見る
+                          </button>
+                        </Link>
+                      </div>
+
+                      <div>施術時間の目安：90分</div>
                       <div className="text-m-bold">
                         通常価格
                         <span className="text-m-bold line-through">¥5,000</span>
                         <span className="text-m-bold"> → </span>
                         <span className="text-m-bold">無料！</span>
                       </div>
-                      <div>施術時間の目安：90分</div>
-                      <div>サロン名 サロン名</div>
-                      <div>渋谷駅 徒歩5分</div>
-                      <Link href={`/salon/${reserveId}/menu_reserve`}>
+
+                      <div>サロン名 サロン名サロン名 サロン名サロン名</div>
+                      <div className="header-row">
+                        <div>渋谷駅 徒歩5分 / 表参道駅 徒歩10分</div>
+                        <button className="button-secondary text-[9px]">
+                          📍MAP
+                        </button>
+                      </div>
+                      <Link href={`/salon/${reserveId}/reserve`}>
                         <button className="button-secondary w-full">
                           セット予約する
                         </button>
@@ -168,10 +159,28 @@ export default function SearchResultPage() {
               </div>
             </section>
           </section>
+
+          <section className="card mt-4">
+            <div className="icon-text-row text-m-bold">
+              <span className="icon-square" />
+              サロンABC
+            </div>
+            <div className="header-row">
+              <div className="icon-text-row text-m-medium ">
+                <span className="icon-square" />
+                渋谷駅 徒歩5分 ／ 表参道駅 徒歩10分
+              </div>
+              <button className="button-secondary text-[9px]">📍MAP</button>
+            </div>
+
+            <Link href={`/salon/${salonId}/detail`}>
+              <button className="button-primary w-full">
+                サロン詳細を見る
+              </button>
+            </Link>
+          </section>
         </div>
       </div>
-
-      <BottomNav activeKey="search" />
     </div>
   );
 }

@@ -8,7 +8,7 @@ export default function SalonLoginPage() {
   return (
     <div>
       <h1 className="text-[20px] text-center text-gray-800 mb-5 mx-35">
-        サロンログイン
+        サロン ログイン
       </h1>
 
       <div className="space-y-5">
@@ -34,14 +34,14 @@ export default function SalonLoginPage() {
         <div className="pt-2 flex justify-center">
           <button
             className="square-button px-12 py-2.5 text-[13px] font-medium"
-            onClick={() => router.push("/reservation_list")}
+            onClick={() => router.push("../salon/reservation")}
           >
             ログイン
           </button>
         </div>
 
         <div className="pt-0 text-center text-[12px] text-gray-600">
-          <a href="/password_reset?type=salon" className="hover:underline">
+          <a href="/salon/password/reset?type=salon" className="hover:underline">
             ログインID・ログインパスワードをお忘れの方はこちら
           </a>
         </div>

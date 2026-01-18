@@ -2,23 +2,24 @@
 
 import "../../globals.css";
 import type { ReactNode } from "react";
-import Footer from "./components/Footer";
-import Header from "./components/Header";
-
-
-// export const metadata: Metadata = {
-//   title: "Admire come true",
-//   description: "",
-// };
+import Header from "./_components/Header";
+import Footer from "./_components/Footer";
+import BottomNav from "./_components/BottomNav";
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="ja" data-lt-installed="true">
+    <html lang="ja">
       <body>
-        <div className="min-h-screen grid grid-rows-[auto_1fr_auto]">
+        <div className="min-h-screen flex flex-col">
           <Header />
-          <main className="min-h-full flex flex-col">{children}</main>
-          <Footer />
+
+          <main className="flex-1">
+            {children}
+
+            <BottomNav activeKey="search" />
+
+            <Footer />
+          </main>
         </div>
       </body>
     </html>

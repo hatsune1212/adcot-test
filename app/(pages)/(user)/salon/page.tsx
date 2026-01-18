@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import BottomNav from "../components/BottomNav";
-import CategoryTabs from "../components/CategoryTabs";
+import BottomNav from "../_components/BottomNav";
+import CategoryTabs from "../_components/CategoryTabs";
 import { useRouter } from "next/navigation";
 
 type MenuKey = string;
@@ -41,6 +41,22 @@ export default function SalonPage() {
   const [selectedDateKey, setSelectedDateKey] = useState<DateKey>("today");
   const [customDate, setCustomDate] = useState("");
   const [selectedMenus, setSelectedMenus] = useState<string[]>([]);
+  const [isDateModalOpen, setIsDateModalOpen] = useState(false);
+  const [calendarDate, setCalendarDate] = useState(new Date());
+  const [isStationModalOpen, setIsStationModalOpen] = useState(false);
+  const [stationKeyword, setStationKeyword] = useState("");
+  const stations = [
+    "東京",
+    "東京国際クルーズターミナル",
+    "東京テレポート",
+    "羽田空港第2ターミナル（東京モノレール）",
+    "羽田空港第1ターミナル（東京モノレール）",
+  ];
+  const handleStationSelect = (name: string) => {
+    setStation(name);
+    setIsStationModalOpen(false);
+    setStationKeyword("");
+  };
 
   const dateMap = useMemo(() => {
     const formatter = new Intl.DateTimeFormat("ja-JP", {
@@ -62,17 +78,47 @@ export default function SalonPage() {
     }, {} as Record<DateKey, { label: string; value: string }>);
   }, []);
 
+  //日付選択モーダル
   const handleDateSelect = (key: DateKey) => {
     if (key === "custom") {
-      const value = window.prompt("日付を入力してください（例: 12/25）");
-      if (value) {
-        setCustomDate(value);
-        setSelectedDateKey("custom");
-      }
+      openDateModal();
       return;
     }
     setSelectedDateKey(key);
     setCustomDate("");
+  };
+  const handleCustomDatePick = (date: Date) => {
+    const formatter = new Intl.DateTimeFormat("ja-JP", {
+      month: "numeric",
+      day: "numeric",
+    });
+
+    setCustomDate(formatter.format(date));
+    setSelectedDateKey("custom");
+    setIsDateModalOpen(false);
+  };
+  const getMonthDays = (baseDate: Date) => {
+    const year = baseDate.getFullYear();
+    const month = baseDate.getMonth();
+
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    return { firstDay, daysInMonth };
+  };
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const openDateModal = () => {
+    if (selectedDateKey === "custom" && customDate) {
+      const [month, day] = customDate.split("/").map(Number);
+      const base = new Date(today.getFullYear(), month - 1, day);
+      setCalendarDate(base);
+    } else {
+      setCalendarDate(today);
+    }
+    setIsDateModalOpen(true);
   };
 
   const handleMenuToggle = (menu: string) => {
@@ -121,13 +167,13 @@ export default function SalonPage() {
           <section className="card">
             <div className="field">
               <label className="text-m-bold" htmlFor="salonName">
-                サロン名
+                フリーワード検索
               </label>
               <input
                 id="salonName"
                 className="input placeholder:text-[12px]"
                 type="text"
-                placeholder="例）adcot"
+                placeholder="サロン名・フリーワードなど"
                 value={salonName}
                 onChange={(event) => setSalonName(event.target.value)}
               />
@@ -140,7 +186,7 @@ export default function SalonPage() {
                   const isActive = selectedDateKey === option.key;
                   const subLabel =
                     option.key === "custom"
-                      ? customDate || "日付を指定"
+                      ? customDate || "📅"
                       : dateMap[option.key].value;
                   return (
                     <button
@@ -168,7 +214,7 @@ export default function SalonPage() {
 
             <div className="field">
               <label className="text-m-bold" htmlFor="station">
-                駅
+                最寄駅
               </label>
               <input
                 id="station"
@@ -176,7 +222,8 @@ export default function SalonPage() {
                 type="text"
                 placeholder="例）東京駅"
                 value={station}
-                onChange={(event) => setStation(event.target.value)}
+                readOnly
+                onClick={() => setIsStationModalOpen(true)}
               />
             </div>
 
@@ -221,7 +268,159 @@ export default function SalonPage() {
         </div>
       </div>
 
-      <BottomNav activeKey="search" />
+      {isDateModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center">
+          <div className="bg-white rounded-lg w-[320px] p-4">
+            <div className="flex items-center justify-between mb-4">
+              <button
+                onClick={() =>
+                  setCalendarDate(
+                    new Date(
+                      calendarDate.getFullYear(),
+                      calendarDate.getMonth() - 1,
+                      1
+                    )
+                  )
+                }
+              >
+                ◀
+              </button>
+
+              <div className="font-bold">
+                {calendarDate.getFullYear()}年{calendarDate.getMonth() + 1}月
+              </div>
+
+              <button
+                onClick={() =>
+                  setCalendarDate(
+                    new Date(
+                      calendarDate.getFullYear(),
+                      calendarDate.getMonth() + 1,
+                      1
+                    )
+                  )
+                }
+              >
+                ▶
+              </button>
+            </div>
+
+            <div className="grid grid-cols-7 text-center text-sm mb-2">
+              {["日", "月", "火", "水", "木", "金", "土"].map((d) => (
+                <div key={d}>{d}</div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-7 text-center gap-1">
+              {Array.from({ length: getMonthDays(calendarDate).firstDay }).map(
+                (_, i) => (
+                  <div key={`empty-${i}`} />
+                )
+              )}
+
+              {Array.from(
+                { length: getMonthDays(calendarDate).daysInMonth },
+                (_, i) => {
+                  const date = new Date(
+                    calendarDate.getFullYear(),
+                    calendarDate.getMonth(),
+                    i + 1
+                  );
+                  date.setHours(0, 0, 0, 0);
+
+                  const isPast = date < today;
+                  const isSelected =
+                    selectedDateKey === "custom" &&
+                    customDate ===
+                      new Intl.DateTimeFormat("ja-JP", {
+                        month: "numeric",
+                        day: "numeric",
+                      }).format(date);
+
+                  return (
+                    <button
+                      key={i}
+                      disabled={isPast}
+                      onClick={() => handleCustomDatePick(date)}
+                      className={[
+                        "py-2 rounded",
+                        isPast && "text-gray-300 cursor-not-allowed",
+                        isSelected && "bg-blue-500 text-white",
+                        !isPast && !isSelected && "hover:bg-blue-100",
+                      ]
+                        .filter(Boolean)
+                        .join(" ")}
+                    >
+                      {i + 1}
+                    </button>
+                  );
+                }
+              )}
+            </div>
+
+            <div className="mt-4 text-center">
+              <button
+                className="button-secondary"
+                onClick={() => setIsDateModalOpen(false)}
+              >
+                キャンセル
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isStationModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center">
+          <div className="bg-white rounded-lg w-[340px] max-h-[80vh] flex flex-col">
+            <div className="flex items-center gap-2 p-4">
+              <input
+                className="input flex-1"
+                placeholder="駅名を入力"
+                value={stationKeyword}
+                onChange={(e) => setStationKeyword(e.target.value)}
+                autoFocus
+              />
+              <button
+                className="button-secondary"
+                onClick={() => setIsStationModalOpen(false)}
+              >
+                キャンセル
+              </button>
+            </div>
+
+            <div className="overflow-y-auto px-2">
+              {stations
+                .filter((s) => s.includes(stationKeyword))
+                .map((name) => (
+                  <button
+                    key={name}
+                    className="w-full text-left px-3 py-3 rounded-lg hover:bg-gray-50 flex gap-3"
+                    onClick={() => handleStationSelect(name)}
+                  >
+                    <div className="icon-square" />
+
+                    <div className="flex flex-col gap-1">
+                      <div className="text-m-medium">
+                        {name}
+                        <div className="text-m- medium text-gray-500">
+                          東京都
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+                ))}
+
+              {stations.filter((s) => s.includes(stationKeyword)).length ===
+                0 && (
+                <div className="p-4 text-sm text-gray-400">
+                  該当する駅がありません
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
