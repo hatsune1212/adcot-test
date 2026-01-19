@@ -50,7 +50,9 @@ const resolveStatus = (r: Reservation, now: Date): Status => {
   if (r.canceled) return "キャンセル";
   const endAt = new Date(r.startAt);
   endAt.setMinutes(endAt.getMinutes() + r.durationMin);
+  // 施術終了前（未来・施術中含む）
   if (now < endAt) return "予約確定";
+  // 施術終了後
   return "来店済";
 };
 
@@ -61,9 +63,15 @@ const setTime = (base: Date, hour: number) => {
   return d;
 };
 
+const setTimeWithMinute = (base: Date, hour: number, minute: number) => {
+  const d = new Date(base);
+  d.setHours(hour, minute, 0, 0);
+  return d;
+};
+
 const makeFixedReservations = (
   baseDate: Date,
-  baseIndex: number
+  baseIndex: number,
 ): Reservation[] => {
   const types: Reservation["type"][] = [
     "メイン予約",
@@ -71,6 +79,13 @@ const makeFixedReservations = (
     "メイン予約",
     "セット予約",
     "セット予約",
+  ];
+  const timePatterns = [
+    { hour: 10, minute: 0 }, // 10:00
+    { hour: 11, minute: 30 }, // 11:30
+    { hour: 13, minute: 0 }, // 13:00
+    { hour: 15, minute: 0 }, // 15:00
+    { hour: 17, minute: 30 }, // 17:30
   ];
 
   return Array.from({ length: 5 }).map((_, i) => ({
@@ -86,7 +101,11 @@ const makeFixedReservations = (
       "ヘッドスパ＋トリートメント（30分）",
       "縮毛矯正＋カット＋トリートメント（フル）",
     ][i],
-    startAt: setTime(baseDate, 10 + i),
+    startAt: setTimeWithMinute(
+      baseDate,
+      timePatterns[i].hour,
+      timePatterns[i].minute,
+    ),
     durationMin: [60, 90, 120, 45, 180][i],
     canceled: i === 4, // 各タブ1件キャンセル
   }));
@@ -135,7 +154,7 @@ export default function ReservationListPage() {
     }
 
     return ALL_RESERVATIONS.filter(
-      (r) => r.startAt >= range.from && r.startAt < range.to
+      (r) => r.startAt >= range.from && r.startAt < range.to,
     );
   }, [activeTab, now, ALL_RESERVATIONS]);
 
@@ -183,7 +202,7 @@ export default function ReservationListPage() {
         メニュー名: r.menuName,
         顧客名: r.customerName,
         予約日時: `${r.startAt.toLocaleDateString(
-          "ja-JP"
+          "ja-JP",
         )} ${r.startAt.toLocaleTimeString("ja-JP", {
           hour: "2-digit",
           minute: "2-digit",
@@ -362,8 +381,8 @@ export default function ReservationListPage() {
                     〜
                     {new Date(
                       new Date(r.startAt).setMinutes(
-                        r.startAt.getMinutes() + r.durationMin
-                      )
+                        r.startAt.getMinutes() + r.durationMin,
+                      ),
                     ).toLocaleTimeString("ja-JP", {
                       hour: "2-digit",
                       minute: "2-digit",
@@ -375,8 +394,22 @@ export default function ReservationListPage() {
                   {status}
                 </div>
 
-                <Link href={`./reservation/${r.id}`}>
-                  <button className="button-secondary button-xs">詳細</button>
+                <Link
+                  href={{
+                    pathname: `./reservation/${r.id}`,
+                    query: {
+                      type: r.type,
+                      customerName: r.customerName,
+                      menuName: r.menuName,
+                      startAt: r.startAt.toISOString(),
+                      durationMin: String(r.durationMin),
+                      canceled: String(r.canceled),
+                    },
+                  }}
+                >
+                  <button className="button-secondary button-xs">
+                    詳細
+                  </button>{" "}
                 </Link>
               </div>
 

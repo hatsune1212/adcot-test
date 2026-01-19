@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { DUMMY_SET_MENUS } from "../_utils/menuStorage";
 import {
   MenuForm,
   createEmptyMenu,
@@ -57,29 +58,19 @@ export default function MenuRegisterPage() {
   const createDummyMenuForEdit = (id: string): MenuForm => ({
     id,
     isPublic: true,
-    name: "カット＋カラー（仮）",
+    name: "カット＋カラー",
     price: "4500",
     duration: "90分",
-    description: "こちらは詳細確認用の仮データです。",
+    description: "詳細確認",
     notice: "ロング料金が発生する場合があります。",
     tags: ["カット", "カラー", "トリートメント"],
-    images: [
-      { id: "img-1", name: "style_01.jpg", order: 0 },
-      { id: "img-2", name: "style_02.jpg", order: 1 },
-      { id: "img-3", name: "style_03.jpg", order: 2 },
-    ] as any,
-    setMenus: [
-      {
-        id: "SET-1",
-        salonName: "サロンB",
-        menuName: "ヘッドスパ30分",
-      },
-      {
-        id: "SET-2",
-        salonName: "サロンC",
-        menuName: "トリートメント集中ケア",
-      },
-    ],
+    images: [{ id: "img-1", name: "style_01.jpg", order: 0 }] as any,
+
+    setMenus: DUMMY_SET_MENUS.slice(0, 2).map((m) => ({
+      id: m.id,
+      salonName: m.salon.name,
+      menuName: m.menu.name,
+    })),
   });
 
   const MENU_TAG_GROUPS = {
@@ -107,11 +98,9 @@ export default function MenuRegisterPage() {
     if (data) {
       setForm(data);
     } else {
-      // ★ 登録が何も無い場合は仮データ
       const dummy = createDummyMenuForEdit(menuId);
       setForm(dummy);
 
-      // 画像プレビュー用
       setImages([
         {
           id: "img-1",
@@ -163,7 +152,7 @@ export default function MenuRegisterPage() {
 
   const durationOptions = useMemo(
     () => Array.from({ length: 10 }, (_, i) => 30 * (i + 1)),
-    []
+    [],
   );
 
   const addImages = (files: File[]) => {
@@ -202,7 +191,7 @@ export default function MenuRegisterPage() {
   const removeSetMenu = (id: string) => {
     update(
       "setMenus",
-      form.setMenus.filter((m) => m.id !== id)
+      form.setMenus.filter((m) => m.id !== id),
     );
   };
 
@@ -239,7 +228,7 @@ export default function MenuRegisterPage() {
   const handleClose = () => {
     if (dirty) {
       openConfirmModal("変更内容があります。閉じますか？", () =>
-        router.push("../menu")
+        router.push("../menu"),
       );
     } else {
       router.push("../menu");
@@ -318,7 +307,7 @@ export default function MenuRegisterPage() {
                             "tags",
                             form.tags.includes(tag)
                               ? form.tags.filter((t) => t !== tag)
-                              : [...form.tags, tag]
+                              : [...form.tags, tag],
                           )
                         }
                       >
@@ -451,7 +440,7 @@ export default function MenuRegisterPage() {
           </div>
 
           <div className="grid grid-cols-[200px_1fr] items-start">
-            <div className="pl-2 text-gray-600 pt-2">メニューの確認事項</div>
+            <div className="pl-2 text-gray-600 pt-2">メニューの注意事項</div>
             <textarea
               className="input h-28"
               value={form.notice}
@@ -463,90 +452,101 @@ export default function MenuRegisterPage() {
       </div>
 
       <div className="card p-8 text-m-medium">
-        <div className="flex items-center gap-3 pb-2">
-          <div className="icon-square" />
-          <div className="text-m-bold">セットメニュー設定</div>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="icon-square" />
+            <div className="text-m-bold">セットメニュー設定</div>
+          </div>
+          <button
+            type="button"
+            className="button-secondary button-xs"
+            onClick={() => {
+              sessionStorage.setItem(
+                "currentSetMenus",
+                JSON.stringify(form.setMenus),
+              );
+              router.push("./register/setmenu");
+            }}
+          >
+            セットメニュー検索
+          </button>
         </div>
 
-        <div className="grid gap-y-6 pt-6">
-          <div className="grid grid-cols-[200px_1fr] items-start">
-            <div className="pl-2 text-gray-600 pt-2">セットメニュー選択</div>
-
-            <div className="border border-gray-300 rounded-md bg-white px-6 py-3">
-              <div className="grid grid-cols-[1fr_1fr_1fr_120px] items-center py-2">
-                <div className="font-medium text-gray-700">サロン名</div>
-                <div className="font-medium text-gray-700">メニュー名</div>
-                <div className="font-medium text-gray-700">メニュー料金</div>
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    className="button-secondary button-xs"
-                    onClick={() => {
-                      sessionStorage.setItem(
-                        "currentSetMenus",
-                        JSON.stringify(form.setMenus)
-                      );
-                      router.push("./menu_register/setmenu_register");
-                    }}
-                  >
-                    セットメニュー検索
-                  </button>
-                </div>
+        <div className="grid gap-y-1 pt-3">
+          <div className="border border-gray-300 rounded-md bg-white px-6 py-3">
+            <div className="grid grid-cols-[1fr_1fr_1fr_120px] items-center py-2">
+              <div className="font-medium text-gray-700">サロン名</div>
+              <div className="font-medium text-gray-700">メニュー名</div>
+              <div className="font-medium text-gray-700">メニュー料金</div>
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  className="button-secondary button-xs"
+                  onClick={() => {
+                    sessionStorage.setItem(
+                      "currentSetMenus",
+                      JSON.stringify(form.setMenus),
+                    );
+                    router.push("./register/setmenu");
+                  }}
+                >
+                  セットメニュー検索
+                </button>
               </div>
-
-              <div className="section-divider--tight" />
-
-              {form.setMenus.map((m, i) => (
-                <div key={m.id}>
-                  <div
-                    className="grid grid-cols-[1fr_1fr_1fr_120px] items-center py-3 px-4 text-m-medium hover:bg-gray-50"
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={() => {
-                      if (dragIndex !== null) {
-                        moveSetMenuByDrag(dragIndex, i);
-                        setDragIndex(null);
-                      }
-                    }}
-                  >
-                    <div>{m.salonName}</div>
-                    <div>{m.menuName}</div>
-                    <div>¥4,500</div>
-
-                    <div className="flex justify-end items-center gap-8">
-                      <button
-                        type="button"
-                        onClick={() => removeSetMenu(m.id)}
-                        className="text-[18px] text-gray-500 hover:text-gray-700"
-                        aria-label="削除"
-                      >
-                        ×
-                      </button>
-
-                      <span
-                        draggable
-                        onDragStart={() => setDragIndex(i)}
-                        onDragEnd={() => setDragIndex(null)}
-                        className="text-[18px] text-gray-400 cursor-grab active:cursor-grabbing select-none"
-                        aria-label="並び替え"
-                        title="ドラッグして並び替え"
-                      >
-                        ≡
-                      </span>
-                    </div>
-                  </div>
-
-                  {i !== form.setMenus.length - 1 && (
-                    <div className="section-divider--tight" />
-                  )}
-                </div>
-              ))}
-
-              {form.setMenus.length === 0 && (
-                <div className="text-center text-gray-400 py-6">
-                  セットメニューが選択されていません
-                </div>
-              )}
             </div>
+
+            <div className="section-divider--tight" />
+
+            {form.setMenus.map((m, i) => (
+              <div key={m.id}>
+                <div
+                  className="grid grid-cols-[1fr_1fr_1fr_120px] items-center py-3 px-4 text-m-medium hover:bg-gray-50"
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => {
+                    if (dragIndex !== null) {
+                      moveSetMenuByDrag(dragIndex, i);
+                      setDragIndex(null);
+                    }
+                  }}
+                >
+                  <div>{m.salonName}</div>
+                  <div>{m.menuName}</div>
+                  <div>¥4,500</div>
+
+                  <div className="flex justify-end items-center gap-8">
+                    <button
+                      type="button"
+                      onClick={() => removeSetMenu(m.id)}
+                      className="text-[18px] text-gray-500 hover:text-gray-700"
+                      aria-label="削除"
+                    >
+                      ×
+                    </button>
+
+                    <span
+                      draggable
+                      onDragStart={() => setDragIndex(i)}
+                      onDragEnd={() => setDragIndex(null)}
+                      className="text-[18px] text-gray-400 cursor-grab active:cursor-grabbing select-none"
+                      aria-label="並び替え"
+                      title="ドラッグして並び替え"
+                    >
+                      ≡
+                    </span>
+                  </div>
+                </div>
+
+                {i !== form.setMenus.length - 1 && (
+                  <div className="section-divider--tight" />
+                )}
+              </div>
+            ))}
+
+            {form.setMenus.length === 0 && (
+              <div className="text-center text-gray-400 py-6">
+                セットメニューが選択されていません
+              </div>
+            )}
           </div>
         </div>
       </div>

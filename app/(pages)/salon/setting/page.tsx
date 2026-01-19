@@ -8,17 +8,33 @@ type Station = {
   distance: string;
 };
 
+const STATION_MASTER = [
+  { name: "東京", prefecture: "東京都" },
+  { name: "東京国際クルーズターミナル", prefecture: "東京都" },
+  { name: "東京テレポート", prefecture: "東京都" },
+  { name: "羽田空港第1ターミナル（東京モノレール）", prefecture: "東京都" },
+  { name: "羽田空港第2ターミナル（東京モノレール）", prefecture: "東京都" },
+];
+
+const MAX_STATIONS = 10;
+
 export default function SalonBasicSettingPage() {
   const router = useRouter();
-  const [isPublic, setIsPublic] = useState(true);
-  const [stations, setStations] = useState<
-    { name: string; distance: string }[]
-  >([
-    { name: "青山一丁目駅", distance: "徒歩5分" },
-    { name: "表参道駅", distance: "徒歩10分" },
+
+  const [isPublic, setIsPublic] = useState(false);
+
+  const [zip1, setZip1] = useState("");
+  const [zip2, setZip2] = useState("");
+
+  const [stations, setStations] = useState<Station[]>([
     { name: "", distance: "" },
   ]);
+
   const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [activeStationIndex, setActiveStationIndex] = useState<number | null>(
+    null,
+  );
+
   const moveStation = (from: number, to: number) => {
     if (from === to) return;
     setStations((prev) => {
@@ -32,7 +48,12 @@ export default function SalonBasicSettingPage() {
   const removeStation = (index: number) => {
     setStations((prev) => prev.filter((_, i) => i !== index));
   };
-  const MAX_STATIONS = 10;
+
+  const updateStation = (index: number, value: Partial<Station>) => {
+    setStations((prev) =>
+      prev.map((s, i) => (i === index ? { ...s, ...value } : s)),
+    );
+  };
 
   return (
     <div className="page-content gap-6">
@@ -71,7 +92,23 @@ export default function SalonBasicSettingPage() {
 
         <div className="grid grid-cols-[200px_1fr] items-center">
           <div className="text-gray-600">郵便番号</div>
-          <input className="input" placeholder="郵便番号を入力" />
+          <div className="flex items-center gap-2">
+            <input
+              className="input w-20 text-center"
+              maxLength={3}
+              placeholder="000"
+              value={zip1}
+              onChange={(e) => setZip1(e.target.value)}
+            />
+            <span className="text-gray-500">-</span>
+            <input
+              className="input w-24 text-center"
+              maxLength={4}
+              placeholder="0000"
+              value={zip2}
+              onChange={(e) => setZip2(e.target.value)}
+            />
+          </div>
         </div>
 
         <div className="grid grid-cols-[200px_1fr] items-center">
@@ -93,63 +130,108 @@ export default function SalonBasicSettingPage() {
           <div className="text-gray-600 pt-2">最寄駅設定</div>
 
           <div className="grid gap-3">
-            {stations.map((s, i) => (
-              <div
-                key={i}
-                className="flex items-center gap-4"
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={() => {
-                  if (dragIndex !== null) {
-                    moveStation(dragIndex, i);
-                    setDragIndex(null);
-                  }
-                }}
-              >
-                <input
-                  className="input flex-1"
-                  placeholder="駅名を入力"
-                  value={s.name}
-                  onChange={(e) =>
-                    setStations((prev) =>
-                      prev.map((p, idx) =>
-                        idx === i ? { ...p, name: e.target.value } : p
-                      )
+            {/* ダイアログ */}
+            {stations.map((s, i) => {
+              const candidates =
+                activeStationIndex === i
+                  ? STATION_MASTER.filter((st) =>
+                      s.name ? st.name.includes(s.name) : true,
                     )
-                  }
-                />
+                  : [];
 
-                <input
-                  className="input w-40"
-                  placeholder="距離目安を入力"
-                  value={s.distance}
-                  onChange={(e) =>
-                    setStations((prev) =>
-                      prev.map((p, idx) =>
-                        idx === i ? { ...p, distance: e.target.value } : p
+              return (
+                <div
+                  key={i}
+                  className="relative flex items-center gap-4"
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => {
+                    if (dragIndex !== null) {
+                      moveStation(dragIndex, i);
+                      setDragIndex(null);
+                    }
+                  }}
+                >
+                  <div className="relative flex-1">
+                    <input
+                      className="input w-full"
+                      placeholder="駅名を入力"
+                      value={s.name}
+                      onFocus={() => setActiveStationIndex(i)}
+                      onChange={(e) =>
+                        setStations((prev) =>
+                          prev.map((p, idx) =>
+                            idx === i ? { ...p, name: e.target.value } : p,
+                          ),
+                        )
+                      }
+                      onBlur={() =>
+                        setTimeout(() => setActiveStationIndex(null), 150)
+                      }
+                    />
+
+                    {candidates.length > 0 && (
+                      <div
+                        className="absolute z-20 mt-1 w-full bg-white border rounded shadow"
+                        onMouseDown={(e) => e.preventDefault()}
+                      >
+                        {candidates.map((c) => (
+                          <button
+                            key={c.name}
+                            type="button"
+                            className="w-full text-left px-3 py-2 text-[12px] hover:bg-gray-100"
+                            onClick={() => {
+                              setStations((prev) =>
+                                prev.map((p, idx) =>
+                                  idx === i ? { ...p, name: c.name } : p,
+                                ),
+                              );
+                              setActiveStationIndex(null);
+                            }}
+                          >
+                            <div className="flex items-center gap-2">
+                              <div className="w-4 h-4 bg-gray-200 rounded-sm" />
+                              <span>{c.name}</span>
+                              <span className="text-gray-400 text-[11px]">
+                                {c.prefecture}
+                              </span>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <input
+                    className="input w-40"
+                    placeholder="徒歩5分"
+                    value={s.distance}
+                    onChange={(e) =>
+                      setStations((prev) =>
+                        prev.map((p, idx) =>
+                          idx === i ? { ...p, distance: e.target.value } : p,
+                        ),
                       )
-                    )
-                  }
-                />
+                    }
+                  />
 
-                <button
-                  className="w-8 h-8 flex items-center justify-center hover:bg-gray-300"
-                  onClick={() => removeStation(i)}
-                  aria-label="削除"
-                >
-                  ×
-                </button>
+                  <button
+                    className="w-8 h-8 flex items-center justify-center hover:bg-gray-200 rounded"
+                    onClick={() => removeStation(i)}
+                  >
+                    ×
+                  </button>
 
-                <span
-                  draggable
-                  onDragStart={() => setDragIndex(i)}
-                  onDragEnd={() => setDragIndex(null)}
-                  className="cursor-grab text-gray-400 select-none active:cursor-grabbing"
-                  title="ドラッグして並び替え"
-                >
-                  ≡
-                </span>
-              </div>
-            ))}
+                  <span
+                    draggable
+                    onDragStart={() => setDragIndex(i)}
+                    onDragEnd={() => setDragIndex(null)}
+                    className="cursor-grab text-gray-400 select-none active:cursor-grabbing"
+                  >
+                    ≡
+                  </span>
+                </div>
+              );
+            })}
 
             <button
               type="button"
@@ -178,23 +260,6 @@ export default function SalonBasicSettingPage() {
           <input className="input" placeholder="定休日を入力" />
         </div>
 
-        <div className="grid grid-cols-[200px_1fr] items-center">
-          <div className="text-gray-600">支払方法</div>
-          <input className="input" placeholder="支払い方法を入力" />
-        </div>
-
-        <div className="grid grid-cols-[200px_1fr] items-center">
-          <div className="text-gray-600">設備など</div>
-          <input className="input" placeholder="設備情報を入力" />
-        </div>
-
-        <div className="grid grid-cols-[200px_1fr] items-start">
-          <div className="text-gray-600 pt-2">サロン画像</div>
-          <div className="border border-dashed rounded-md p-6 text-center text-gray-400">
-            ファイルをアップロード
-          </div>
-        </div>
-
         <div className="grid grid-cols-[200px_1fr] items-start">
           <div className="text-gray-600 pt-2">サロン紹介文</div>
           <textarea className="input h-32" placeholder="サロン紹介文を入力" />
@@ -209,18 +274,11 @@ export default function SalonBasicSettingPage() {
         </div>
       </div>
 
-      <div className="flex justify-between">
-        <button className="button-secondary px-6">削除</button>
-
-        <div className="flex gap-3">
-          <button
-            className="button-secondary px-6"
-            onClick={() => router.back()}
-          >
-            閉じる
-          </button>
-          <button className="button-primary px-6">保存</button>
-        </div>
+      <div className="flex justify-end gap-3">
+        <button className="button-secondary px-6" onClick={() => router.back()}>
+          閉じる
+        </button>
+        <button className="button-primary px-6">保存</button>
       </div>
     </div>
   );

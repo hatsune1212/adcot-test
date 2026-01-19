@@ -1,44 +1,56 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
-const DAYS = ["月曜", "火曜", "水曜", "木曜", "金曜", "土曜", "日曜"];
-const TIMES = [
-  "7:00",
-  "7:30",
-  "8:00",
-  "8:30",
-  "9:00",
-  "9:30",
-  "10:00",
-  "10:30",
-];
+const DAYS = ["月", "火", "水", "木", "金", "土", "日"];
 
-type CalendarCell = boolean; // true: ○ / false: ×
+const buildTimes = (start: string, end: string) => {
+  const toMin = (t: string) => {
+    const [h, m] = t.split(":").map(Number);
+    return h * 60 + m;
+  };
+  const res: string[] = [];
+  for (let m = toMin(start); m <= toMin(end); m += 30) {
+    const h = Math.floor(m / 60);
+    const mm = m % 60;
+    res.push(`${String(h).padStart(2, "0")}:${mm === 0 ? "00" : "30"}`);
+  }
+  return res;
+};
 
 export default function CalendarSettingPage() {
   const router = useRouter();
 
-  const [calendar, setCalendar] = useState<CalendarCell[][]>(
-    TIMES.map(() => DAYS.map(() => false))
+  const [openTime, setOpenTime] = useState("07:00");
+  const [closeTime, setCloseTime] = useState("21:00");
+  const [lastAcceptTime, setLastAcceptTime] = useState("20:00");
+  const [closedDaysDraft, setClosedDaysDraft] = useState<number[]>([]);
+  const [closedDaysApplied, setClosedDaysApplied] = useState<number[]>([]);
+  const [holidayInput, setHolidayInput] = useState("");
+  const [holidays, setHolidays] = useState<string[]>([]);
+
+  const times = useMemo(
+    () => buildTimes(openTime, lastAcceptTime),
+    [openTime, lastAcceptTime],
   );
 
-  const toggleCell = (timeIndex: number, dayIndex: number) => {
+  const [calendar, setCalendar] = useState<boolean[][]>(
+    times.map(() => DAYS.map(() => true)),
+  );
+
+  const toggleCell = (tIdx: number, dIdx: number) => {
     setCalendar((prev) =>
-      prev.map((row, tIdx) =>
-        tIdx === timeIndex
-          ? row.map((cell, dIdx) => (dIdx === dayIndex ? !cell : cell))
-          : row
-      )
+      prev.map((row, ti) =>
+        ti === tIdx ? row.map((c, di) => (di === dIdx ? !c : c)) : row,
+      ),
     );
   };
-
-  const [holidays, setHolidays] = useState<string[]>([
-    "2026-01-01",
-    "2026-01-02",
-    "",
-  ]);
+  const getDayIndexFromDate = (date: string) => {
+    const d = new Date(date);
+    // JS: 日曜=0 → 月曜=0 に変換
+    return (d.getDay() + 6) % 7;
+  };
 
   return (
     <div className="page-content gap-6">
@@ -47,18 +59,166 @@ export default function CalendarSettingPage() {
         <h2 className="list-title">予約カレンダー設定</h2>
       </div>
 
+      <div className="card p-6 grid gap-5 text-m-medium">
+        <div className="flex items-center gap-2">
+          <div className="icon-square" />
+          <div className="text-m-bold">基本設定</div>
+        </div>
+        <div className="pl-6 grid gap-5">
+          <div className="grid grid-cols-[160px_1fr] items-center">
+            <div className="text-gray-600">営業時間</div>
+            <div className="flex gap-2 items-center">
+              <input
+                className="input w-24"
+                value={openTime}
+                onChange={(e) => setOpenTime(e.target.value)}
+              />
+              〜
+              <input
+                className="input w-24"
+                value={closeTime}
+                onChange={(e) => setCloseTime(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-[160px_1fr] items-center">
+            <div className="text-gray-600">最終予約受付時間</div>
+            <input
+              className="input w-24"
+              value={lastAcceptTime}
+              onChange={(e) => setLastAcceptTime(e.target.value)}
+            />
+          </div>
+
+          <div className="grid grid-cols-[160px_1fr] items-start">
+            <div className="text-gray-600 pt-1">定休日</div>
+            <div className="flex gap-4 flex-wrap">
+              {DAYS.map((d, i) => (
+                <label key={d} className="flex items-center gap-1">
+                  <input
+                    type="checkbox"
+                    checked={closedDaysDraft.includes(i)}
+                    onChange={() =>
+                      setClosedDaysDraft((prev) =>
+                        prev.includes(i)
+                          ? prev.filter((x) => x !== i)
+                          : [...prev, i],
+                      )
+                    }
+                  />
+                  {d}曜
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-[160px_1fr] items-start">
+            <div className="text-gray-600 pt-2">休日</div>
+
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center gap-3">
+                <input
+                  type="date"
+                  className="input w-44"
+                  value={holidayInput}
+                  onChange={(e) => setHolidayInput(e.target.value)}
+                />
+                <button
+                  className="button-secondary px-5"
+                  onClick={() => {
+                    if (!holidayInput) return;
+                    setHolidays((prev) =>
+                      prev.includes(holidayInput)
+                        ? prev
+                        : [...prev, holidayInput],
+                    );
+                    setHolidayInput("");
+                  }}
+                >
+                  追加
+                </button>
+              </div>
+
+              <div className="flex flex-wrap gap-3">
+                {holidays.map((h) => (
+                  <div
+                    key={h}
+                    className="flex items-center gap-2
+                     bg-gray-200 rounded-full
+                     px-5 py-2
+                     text-m-medium font-medium"
+                  >
+                    {h}
+                    <button
+                      className="text-gray-600 hover:text-black"
+                      onClick={() =>
+                        setHolidays((prev) => prev.filter((x) => x !== h))
+                      }
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex justify-center gap-4">
+          <button
+            className="button-secondary w-20"
+            onClick={() => {
+              setClosedDaysDraft([]);
+              setClosedDaysApplied([]);
+              setHolidays([]);
+              setCalendar(times.map(() => DAYS.map(() => true)));
+            }}
+          >
+            クリア
+          </button>
+
+          <button
+            className="button-primary w-60"
+            onClick={() => {
+              setClosedDaysApplied(closedDaysDraft);
+
+              const holidayDayIndexes = holidays.map((h) => {
+                const d = new Date(h);
+                return (d.getDay() + 6) % 7; // 月=0
+              });
+
+              const blockedDays = new Set([
+                ...closedDaysDraft,
+                ...holidayDayIndexes,
+              ]);
+
+              setCalendar((prev) =>
+                prev.map((row) => row.map((_, dIdx) => !blockedDays.has(dIdx))),
+              );
+            }}
+          >
+            カレンダー設定に反映
+          </button>
+        </div>
+      </div>
+
       <div className="card p-6 grid gap-4 text-m-medium">
-        <div className="text-center font-medium">予約カレンダー基本設定</div>
+        <div className="text-m-bold">カレンダー設定</div>
 
         <div className="overflow-x-auto">
           <table className="w-full border border-gray-200 text-center">
             <thead>
               <tr>
-                <th className="border border-gray-300 px-2 py-1 w-24">日時</th>
-                {DAYS.map((d) => (
+                <th className="border px-2 py-1 w-20">時間</th>
+                {DAYS.map((d, i) => (
                   <th
                     key={d}
-                    className="border border-gray-300 px-2 py-1 font-medium-bold"
+                    className={`border px-2 py-1 ${
+                      closedDaysApplied.includes(i)
+                        ? "bg-gray-200 text-gray-500"
+                        : ""
+                    }`}
                   >
                     {d}
                   </th>
@@ -67,65 +227,26 @@ export default function CalendarSettingPage() {
             </thead>
 
             <tbody>
-              {TIMES.map((time, tIdx) => (
+              {times.map((time, tIdx) => (
                 <tr key={time}>
-                  <td className="border border-gray-300 px-2 py-1">{time}</td>
-
+                  <td className="border px-2 py-1">{time}</td>
                   {DAYS.map((_, dIdx) => (
                     <td
                       key={dIdx}
-                      className="border border-gray-200 px-2 py-1 cursor-pointer hover:bg-gray-50 text-medium"
+                      className={`border px-2 py-1 cursor-pointer ${
+                        closedDaysApplied.includes(dIdx)
+                          ? "bg-gray-200"
+                          : "hover:bg-gray-50"
+                      }`}
                       onClick={() => toggleCell(tIdx, dIdx)}
                     >
-                      {calendar[tIdx][dIdx] ? "○" : "×"}
+                      {calendar[tIdx]?.[dIdx] ? "◎" : "×"}
                     </td>
                   ))}
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
-      </div>
-
-      <div className="card p-6 grid gap-4 text-m-medium">
-        <div className="text-center font-medium">予約カレンダー休日設定</div>
-
-        <div className="grid gap-3">
-          {holidays.map((h, i) => (
-            <div
-              key={i}
-              className="grid grid-cols-[80px_240px_100px] items-center gap-4"
-            >
-              <div>{`休日${i + 1}`}</div>
-
-              <input
-                type="date"
-                className="input"
-                value={h}
-                onChange={(e) =>
-                  setHolidays((prev) =>
-                    prev.map((v, idx) => (idx === i ? e.target.value : v))
-                  )
-                }
-              />
-
-              <button
-                className="button-secondary"
-                onClick={() =>
-                  setHolidays((prev) => prev.filter((_, idx) => idx !== i))
-                }
-              >
-                削除
-              </button>
-            </div>
-          ))}
-
-          <button
-            className="button-secondary w-40 mx-auto"
-            onClick={() => setHolidays((prev) => [...prev, ""])}
-          >
-            ＋ 休日の追加
-          </button>
         </div>
       </div>
 
