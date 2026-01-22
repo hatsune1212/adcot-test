@@ -344,7 +344,7 @@ export default function ReservationListPage() {
 
       <div className="card gap-0 overflow-y-auto">
         <div
-          className="grid text-s-medium text-gray-500 pb-2 top-0 bg-white z-10"
+          className="grid text-s-medium text-gray-500 pb-2 top-0 bg-white z-10 px-5"
           style={{ gridTemplateColumns: "120px 3fr 1fr 240px 100px 80px" }}
         >
           <div>予約ID</div>
@@ -362,7 +362,7 @@ export default function ReservationListPage() {
           return (
             <div key={r.id}>
               <div
-                className="grid items-center py-2"
+                className="grid items-center py-2 px-5"
                 style={{
                   gridTemplateColumns: "120px 3fr 1fr 240px 100px 80px",
                 }}

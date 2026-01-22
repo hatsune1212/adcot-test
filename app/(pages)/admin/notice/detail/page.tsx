@@ -73,7 +73,7 @@ export default function NoticeDetailPage() {
             onClick={() => {
               if (!noticeId) return;
               markAsUnread(noticeId);
-              router.push("/admin/notice_list");
+              router.push("/admin/notice");
             }}
           >
             未読にする
@@ -81,7 +81,7 @@ export default function NoticeDetailPage() {
 
           <button
             className="button-primary"
-            onClick={() => router.push("/admin/notice_list")}
+            onClick={() => router.push("/admin/notice")}
           >
             閉じる
           </button>

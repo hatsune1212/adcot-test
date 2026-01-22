@@ -27,19 +27,19 @@ export default function SetMenuDetailPage() {
   const { menu, salon } = setMenu;
 
   return (
-  <div className="page-content gap-6 text-m-medium">
+  <div className="page-content gap-4 text-m-medium">
     <div className="list-title-row">
       <div className="icon-square" />
       <h2 className="list-title">セットメニュー詳細</h2>
     </div>
 
-    <div className="card p-8">
-      <div className="flex items-center gap-3 pb-2">
+    <div className="card p-7">
+      <div className="flex items-center gap-2 pb-1">
         <div className="icon-square" />
         <div className="text-m-bold">メニュー情報</div>
       </div>
 
-      <div className="grid gap-y-6 pt-6">
+      <div className="grid gap-y-5 pt-3 px-5">
         <div className="grid grid-cols-[200px_1fr] items-center">
           <div className="pl-2 text-gray-600">メニュー名</div>
           <div>{menu.name}</div>
@@ -113,13 +113,13 @@ export default function SetMenuDetailPage() {
       </div>
     </div>
 
-    <div className="card p-8">
-      <div className="flex items-center gap-3 pb-2">
+    <div className="card p-7">
+      <div className="flex items-center gap-2 pb-1">
         <div className="icon-square" />
         <div className="text-m-bold">サロン情報</div>
       </div>
 
-      <div className="grid gap-y-6 pt-6">
+      <div className="grid gap-y-5 pt-3 px-5">
         <div className="grid grid-cols-[200px_1fr] items-center">
           <div className="pl-2 text-gray-600">サロン名</div>
           <div>{salon.name}</div>

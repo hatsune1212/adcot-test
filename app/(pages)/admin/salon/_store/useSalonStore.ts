@@ -18,6 +18,8 @@ type State = {
   updateSalon: (salon: Salon) => void;
   deleteSalon: (id: string) => void;
   getSalon: (id: string) => Salon | undefined;
+  getMySalon: () => Salon | undefined;
+  updateMySalon: (salon: Partial<Salon>) => void;
 };
 
 const generateSalonId = (salons: Salon[]) => {
@@ -29,16 +31,6 @@ const generateSalonId = (salons: Salon[]) => {
 };
 
 export const useSalonStore = create<State>()((set, get) => ({
-  addSalon: (salon) =>
-    set({
-      salons: [
-        ...get().salons,
-        {
-          ...salon,
-          id: generateSalonId(get().salons),
-        },
-      ],
-    }),
   salons: [
     {
       id: "S0000001",
@@ -74,6 +66,17 @@ export const useSalonStore = create<State>()((set, get) => ({
     },
   ],
 
+  addSalon: (salon) =>
+    set({
+      salons: [
+        ...get().salons,
+        {
+          ...salon,
+          id: generateSalonId(get().salons),
+        },
+      ],
+    }),
+
   getSalon: (id) => get().salons.find((s) => s.id === id),
 
   updateSalon: (salon) =>
@@ -85,4 +88,18 @@ export const useSalonStore = create<State>()((set, get) => ({
     set({
       salons: get().salons.filter((s) => s.id !== id),
     }),
+
+  getMySalon: () => {
+    const mySalonId = "S0000001";
+    return get().salons.find((s) => s.id === mySalonId);
+  },
+
+  updateMySalon: (salon) => {
+    const mySalonId = "S0000001";
+    set({
+      salons: get().salons.map((s) =>
+        s.id === mySalonId ? { ...s, ...salon } : s,
+      ),
+    });
+  },
 }));

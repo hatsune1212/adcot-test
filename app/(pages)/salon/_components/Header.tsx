@@ -21,7 +21,7 @@ export default function Header() {
           </Link>
 
           {/* サロンアカウントページ未定 */}
-          <Link href="./" className={styles.utilityItem}>
+          <Link href="./account" className={styles.utilityItem}>
             <div className={styles.utilityIcon} />
             <span>アカウント</span>
           </Link>

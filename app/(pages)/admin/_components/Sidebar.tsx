@@ -8,7 +8,7 @@ export default function Sidebar() {
     <aside className={styles.sidebar}>
       <nav className={styles.nav}>
         <div className={styles.group}>
-          <Link href="/admin/reservation_list" className={styles.groupHeader}>
+          <Link href="/admin/reservation" className={styles.groupHeader}>
             <div className={styles.groupLeft}>
               <div className="icon-square" />
               <div />
@@ -18,7 +18,7 @@ export default function Sidebar() {
         </div>
 
         <div className={styles.group}>
-          <Link href="/admin/salon_list" className={styles.groupHeader}>
+          <Link href="/admin/salon" className={styles.groupHeader}>
             <div className={styles.groupLeft}>
               <div className="icon-square" />
               <div />
@@ -28,7 +28,7 @@ export default function Sidebar() {
         </div>
 
         <div className={styles.group}>
-          <Link href="/admin/admin_account" className={styles.groupHeader}>
+          <Link href="/admin/account" className={styles.groupHeader}>
             <div className={styles.groupLeft}>
               <div className="icon-square" />
               <div />
@@ -38,7 +38,7 @@ export default function Sidebar() {
         </div>
 
         <div className={styles.group}>
-          <Link href="/admin/notice_list" className={styles.groupHeader}>
+          <Link href="/admin/notice" className={styles.groupHeader}>
             <div className={styles.groupLeft}>
               <div className="icon-square" />
               <div />

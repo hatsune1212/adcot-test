@@ -122,7 +122,7 @@ export default function AdminAccountPage() {
       <div className="flex justify-end gap-3">
         <button
           className="button-secondary px-4"
-          onClick={() => router.push("/admin/reservation_list")}
+          onClick={() => router.push("/admin/reservation")}
         >
           閉じる
         </button>

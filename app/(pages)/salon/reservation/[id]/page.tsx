@@ -76,7 +76,7 @@ export default function ReservationDetailPage() {
             <div />
             <div className="text-m-bold">基本情報</div>
           </div>
-          <div className="pl-6">
+          <div className="pl-10">
             <div className="definition-list gap-3">
               <Row label="ステータス">
                 <span className="text-red-500 font-medium">予約時間前</span>
@@ -124,7 +124,7 @@ export default function ReservationDetailPage() {
               </div>
             )}
           </div>
-          <div className="pl-6">
+          <div className="pl-10">
             <div className="definition-list gap-3">
               <Row label="サロン名">サロン名</Row>
               <Row label="住所">
@@ -161,7 +161,7 @@ export default function ReservationDetailPage() {
             )}
           </div>
 
-          <div className="pl-6">
+          <div className="pl-10">
             <div className="definition-list gap-3">
               <Row label="サロン名">サロン名サロン名</Row>
 
