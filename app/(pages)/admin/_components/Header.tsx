@@ -15,12 +15,12 @@ export default function Header() {
             <span>ご利用ガイド</span>
           </div>
 
-          <Link href="/admin/notice_list" className={styles.utilityItem}>
+          <Link href="./notice" className={styles.utilityItem}>
             <div className={styles.utilityIcon} />
             <span>お知らせ</span>
           </Link>
 
-          <Link href="/admin/admin_account" className={styles.utilityItem}>
+          <Link href="./account" className={styles.utilityItem}>
             <div className={styles.utilityIcon} />
             <span>アカウント</span>
           </Link>

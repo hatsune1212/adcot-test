@@ -132,7 +132,7 @@ export default function SalonAccountPage() {
             {form.types.map((t) => (
               <span
                 key={t}
-                className="px-4 py-2 border rounded bg-gray-100 text-gray-700 text-s-medium"
+                className="px-4 py-2 border rounded bg-gray-200 text-gray-800 text-s-medium"
               >
                 {t}
               </span>

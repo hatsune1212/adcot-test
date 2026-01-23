@@ -57,22 +57,64 @@ const resolveStatus = (r: Reservation, now: Date): Status => {
 
 const today = new Date();
 
-const makeList = (base: Date, offset: number) =>
-  Array.from({ length: 30 }).map((_, i) => ({
-    id: `R${String(offset + i + 1).padStart(8, "0")}`,
-    type: "メイン予約",
-    salonName: "サロンA",
-    customerName: "山田花子",
-    menuName: "メニュー名メニュー名メニュー名メニュー名メニュー名メニュー名メニュー名",
-    startAt: base,
-    durationMin: 90,
-    canceled: false,
+const setTimeWithMinute = (base: Date, hour: number, minute: number) => {
+  const d = new Date(base);
+  d.setHours(hour, minute, 0, 0);
+  return d;
+};
+
+const makeFixedReservations = (
+  baseDate: Date,
+  baseIndex: number,
+): Reservation[] => {
+  const types: Reservation["type"][] = [
+    "メイン予約",
+    "メイン予約",
+    "メイン予約",
+    "セット予約",
+    "セット予約",
+  ];
+  const timePatterns = [
+    { hour: 10, minute: 0 }, // 10:00
+    { hour: 11, minute: 30 }, // 11:30
+    { hour: 13, minute: 0 }, // 13:00
+    { hour: 15, minute: 0 }, // 15:00
+    { hour: 17, minute: 30 }, // 17:30
+  ];
+
+  return Array.from({ length: 5 }).map((_, i) => ({
+    id: `R${String(baseIndex + i + 1).padStart(6, "0")}`,
+    type: types[i],
+    salonName: "銀座本店",
+    customerName: ["山田花子", "佐藤太郎", "鈴木一郎", "高橋美咲", "田中健二"][
+      i
+    ],
+    menuName: [
+      "カット＋カラー＋トリートメント",
+      "メンズカット＋眉カット",
+      "パーマ＋カット（ロング）",
+      "ヘッドスパ＋トリートメント（30分）",
+      "縮毛矯正＋カット＋トリートメント（フル）",
+    ][i],
+    startAt: setTimeWithMinute(
+      baseDate,
+      timePatterns[i].hour,
+      timePatterns[i].minute,
+    ),
+    durationMin: [60, 90, 120, 45, 180][i],
+    canceled: i === 4,
   }));
+};
+const todayBase = startOfDay(today);
+const lastWeekBase = addDays(getWeekRange(today, -1).from, 1); // 火曜
+const thisWeekBase = addDays(getWeekRange(today, 0).from, 2); // 水曜
+const nextWeekBase = addDays(getWeekRange(today, 1).from, 4); // 金曜
 
 const ALL_RESERVATIONS: Reservation[] = [
-  ...makeList(today, 0),
-  ...makeList(addDays(today, -7), 1000),
-  ...makeList(addDays(today, 7), 2000),
+  ...makeFixedReservations(todayBase, 0),
+  ...makeFixedReservations(lastWeekBase, 5),
+  ...makeFixedReservations(thisWeekBase, 10),
+  ...makeFixedReservations(nextWeekBase, 15),
 ];
 
 export default function ReservationListPage() {
@@ -108,7 +150,7 @@ export default function ReservationListPage() {
     }
 
     return ALL_RESERVATIONS.filter(
-      (r) => r.startAt >= range.from && r.startAt < range.to
+      (r) => r.startAt >= range.from && r.startAt < range.to,
     );
   }, [activeTab, now, ALL_RESERVATIONS]);
 
@@ -159,7 +201,7 @@ export default function ReservationListPage() {
         メニュー名: r.menuName,
         顧客名: r.customerName,
         予約日時: `${r.startAt.toLocaleDateString(
-          "ja-JP"
+          "ja-JP",
         )} ${r.startAt.toLocaleTimeString("ja-JP", {
           hour: "2-digit",
           minute: "2-digit",
@@ -260,7 +302,7 @@ export default function ReservationListPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-6">
+            <div className="grid grid-cols-[minmax(300px,1fr)_minmax(420px,1.2fr)] gap-7">
               <div className="field">
                 <label className="field-label">メニュー名</label>
                 <input
@@ -271,7 +313,7 @@ export default function ReservationListPage() {
                   }
                 />
               </div>
-              <div className="field col-span-2">
+              <div className="field">
                 <label className="field-label">予約日</label>
                 <div className="flex items-center gap-3">
                   <input
@@ -295,9 +337,9 @@ export default function ReservationListPage() {
               </div>
             </div>
 
-            <div className="flex justify-center gap-3 pt-2">
+            <div className="flex justify-center gap-3 pt-1">
               <button
-                className="button-primary"
+                className="button-primary px-8"
                 onClick={() => {
                   setSearched(true);
                   setPage(1);
@@ -305,7 +347,7 @@ export default function ReservationListPage() {
               >
                 検索
               </button>
-              <button className="button-secondary" onClick={handleClear}>
+              <button className="button-secondary px-7" onClick={handleClear}>
                 クリア
               </button>
             </div>
@@ -325,7 +367,7 @@ export default function ReservationListPage() {
 
       <div className="card gap-0 overflow-y-auto">
         <div
-          className="grid text-s-medium text-gray-500 pb-2 top-0 bg-white z-10"
+          className="grid text-s-medium text-gray-500 pb-2 top-0 bg-white z-10 px-5"
           style={{ gridTemplateColumns: "120px 3fr 1fr 240px 100px 80px" }}
         >
           <div>予約ID</div>
@@ -343,7 +385,7 @@ export default function ReservationListPage() {
           return (
             <div key={r.id}>
               <div
-                className="grid items-center py-3"
+                className="grid items-center py-2.5 px-5"
                 style={{
                   gridTemplateColumns: "120px 3fr 1fr 240px 100px 80px",
                 }}
@@ -353,7 +395,7 @@ export default function ReservationListPage() {
                 <div className="text-m-medium">{r.customerName}</div>
 
                 <div className="flex gap-3 text-m-medium">
-                  <span>{r.startAt.toLocaleDateString("ja-JP")}</span>
+                  <span>{new Date(r.startAt).toLocaleDateString("ja-JP")}</span>
                   <span className="text-gray-500">
                     {r.startAt.toLocaleTimeString("ja-JP", {
                       hour: "2-digit",
@@ -362,8 +404,8 @@ export default function ReservationListPage() {
                     〜
                     {new Date(
                       new Date(r.startAt).setMinutes(
-                        r.startAt.getMinutes() + r.durationMin
-                      )
+                        r.startAt.getMinutes() + r.durationMin,
+                      ),
                     ).toLocaleTimeString("ja-JP", {
                       hour: "2-digit",
                       minute: "2-digit",
@@ -375,8 +417,22 @@ export default function ReservationListPage() {
                   {status}
                 </div>
 
-                <Link href={`./reservation/${r.id}`}>
-                  <button className="button-secondary button-xs">詳細</button>
+                <Link
+                  href={{
+                    pathname: `./reservation/${r.id}`,
+                    query: {
+                      type: r.type,
+                      customerName: r.customerName,
+                      menuName: r.menuName,
+                      startAt: r.startAt.toISOString(),
+                      durationMin: String(r.durationMin),
+                      canceled: String(r.canceled),
+                    },
+                  }}
+                >
+                  <button className="button-secondary button-xs">
+                    詳細
+                  </button>{" "}
                 </Link>
               </div>
 

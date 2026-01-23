@@ -1,9 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { Eye, EyeOff } from "lucide-react";
+import { useState } from "react";
 
 export default function SalonLoginPage() {
   const router = useRouter();
+  const [showPassword, setShowPassword] = useState(false);
 
   return (
     <div>
@@ -21,27 +24,34 @@ export default function SalonLoginPage() {
           <label className="field-label">ログインパスワード</label>
           <div className="relative">
             <input
-              type="password"
+              type={showPassword ? "text" : "password"}
               className="input h-11 w-full pr-12"
               autoComplete="current-password"
             />
-            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 select-none">
-              👀
-            </span>
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+            >
+              {showPassword ? <Eye size={20} /> : <EyeOff size={20} />}
+            </button>
           </div>
         </div>
 
         <div className="pt-2 flex justify-center">
           <button
             className="square-button px-12 py-2.5 text-[13px] font-medium"
-            onClick={() => router.push("/admin/reservation_list")}
+            onClick={() => router.push("../admin/reservation")}
           >
             ログイン
           </button>
         </div>
 
         <div className="pt-0 text-center text-[12px] text-gray-600">
-          <a href="/password_reset?type=admin" className="hover:underline">
+          <a
+            href="/admin/password/reset?type=admin"
+            className="hover:underline"
+          >
             ログインID・ログインパスワードをお忘れの方はこちら
           </a>
         </div>

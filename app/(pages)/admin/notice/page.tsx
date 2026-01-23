@@ -188,8 +188,9 @@ export default function NoticeListPage() {
       </div>
 
       <div className="card gap-1">
-        <div className="grid grid-cols-[60px_160px_minmax(0,700px)_160px_180px] px-4 pb-2 text-s-medium text-gray-500">
+        <div className="grid grid-cols-[50px_100px_120px_minmax(0,900px)_130px_180px] px-4 pb-2 text-s-medium text-gray-500">
           <input type="checkbox" checked={isAllChecked} onChange={toggleAll} />
+          <div> </div>
           <div>カテゴリー</div>
           <div>タイトル</div>
           <div>受信日</div>
@@ -201,7 +202,7 @@ export default function NoticeListPage() {
         {pageData.map((n) => (
           <div key={n.id}>
             <div
-              className={`grid grid-cols-[60px_160px_minmax(0,700px)_160px_180px]
+              className={`grid grid-cols-[50px_100px_120px_minmax(0,900px)_130px_180px]
     items-center px-5 py-3 text-m-medium
     ${n.readStatus === "未読" ? "bg-gray-50" : "bg-white text-gray-400"}
   `}
@@ -217,6 +218,13 @@ export default function NoticeListPage() {
                   )
                 }
               />
+              <div
+                className={`text-center font-medium ${
+                  n.readStatus === "未読" ? "text-black" : "text-gray-400"
+                }`}
+              >
+                {n.readStatus}
+              </div>
               <div>{n.category}</div>
               <div className="truncate pr-9">{n.title}</div>
               <div>{n.receivedAt}</div>
@@ -229,7 +237,7 @@ export default function NoticeListPage() {
                 </button>
                 <Link
                   href={{
-                    pathname: "/admin/notice/detail",
+                    pathname: "./notice/detail",
                     query: {
                       id: n.id,
                       category: n.category,

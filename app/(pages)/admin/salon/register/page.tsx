@@ -12,6 +12,7 @@ type SalonForm = {
   status: Status;
   name: string;
   email: string;
+  phone: string;
   types: SalonType[];
   adminMemo: string;
 };
@@ -40,9 +41,10 @@ export default function SalonRegisterPage() {
 
   const [form, setForm] = useState<SalonForm>({
     id: "",
-    status: "有効",
+    status: "停止",
     name: "",
     email: "",
+    phone: "",
     types: [],
     adminMemo: "",
   });
@@ -78,7 +80,7 @@ export default function SalonRegisterPage() {
   const handleClose = () => {
     if (dirty) {
       openConfirmModal("変更内容があります。閉じますか？", () =>
-        router.push("/admin/salon_list")
+        router.push("/admin/salon_list"),
       );
     } else {
       router.push("/admin/salon");
@@ -134,7 +136,9 @@ export default function SalonRegisterPage() {
             }}
           />
 
-          <div className="pl-2 text-m-medium text-gray-600">メールアドレス</div>
+          <div className="pl-2 text-m-medium text-gray-600">
+            メールアドレス / ログインID
+          </div>
           <input
             className="input text-m-medium"
             value={form.email}
@@ -142,6 +146,16 @@ export default function SalonRegisterPage() {
             onChange={(e) => {
               setDirty(true);
               setForm({ ...form, email: e.target.value });
+            }}
+          />
+          <div className="pl-2 text-m-medium text-gray-600">電話番号</div>
+          <input
+            className="input text-m-medium"
+            value={form.phone}
+            placeholder={!isEdit ? "09012345678" : undefined}
+            onChange={(e) => {
+              setDirty(true);
+              setForm({ ...form, phone: e.target.value });
             }}
           />
 
@@ -156,7 +170,7 @@ export default function SalonRegisterPage() {
                 onClick={() => toggleType(t)}
                 className={`px-4 py-2 border rounded text-s-medium transition ${
                   form.types.includes(t)
-                    ? "bg-blue-50 border-blue-500 text-blue-700 font-medium"
+                    ? "bg-gray-200 border-gray-500 text-gray-800 font-medium"
                     : "bg-white border-gray-300 text-gray-500"
                 }`}
               >
@@ -216,7 +230,7 @@ export default function SalonRegisterPage() {
                 キャンセル
               </button>
               <button
-                className="button-primary"
+                className="button-primary px-6"
                 onClick={() => {
                   confirm.onConfirm?.();
                   setConfirm({ message: "", onConfirm: null });

@@ -50,7 +50,7 @@ export default function NoticeDetailPage() {
             <div className="icon-square" />
             <div className="text-m-bold">メッセージタイトル</div>
           </div>
-          <div className="text-m-medium leading-relaxed">
+          <div className="text-m-medium leading-relaxed px-5">
             {NOTICE_DETAIL.title}
           </div>
         </div>
@@ -60,7 +60,7 @@ export default function NoticeDetailPage() {
             <div className="icon-square" />
             <div className="text-m-bold">メッセージ内容</div>
           </div>
-          <div className="text-m-medium leading-loose whitespace-pre-line">
+          <div className="text-m-medium leading-loose whitespace-pre-line px-5">
             {NOTICE_DETAIL.body}
           </div>
         </div>
@@ -73,7 +73,7 @@ export default function NoticeDetailPage() {
             onClick={() => {
               if (!noticeId) return;
               markAsUnread(noticeId);
-              router.push("/admin/notice");
+              router.push("../notice");
             }}
           >
             未読にする
@@ -81,7 +81,7 @@ export default function NoticeDetailPage() {
 
           <button
             className="button-primary"
-            onClick={() => router.push("/admin/notice")}
+            onClick={() => router.push("../notice")}
           >
             閉じる
           </button>

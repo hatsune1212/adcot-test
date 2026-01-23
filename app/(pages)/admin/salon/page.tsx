@@ -16,30 +16,36 @@ type Salon = {
 
 export default function SalonListPage() {
   const salons = useSalonStore((s) => s.salons);
-  const [filters, setFilters] = useState({
+  const [inputFilters, setInputFilters] = useState({
     id: "",
     name: "",
     types: [] as SalonType[],
     status: "すべて" as "すべて" | Status,
   });
 
+  const [appliedFilters, setAppliedFilters] = useState(inputFilters);
+
   const filtered = useMemo(() => {
     return salons.filter((s) => {
-      if (filters.id && !s.id.includes(filters.id)) return false;
-      if (filters.name && !s.name.includes(filters.name)) return false;
+      if (appliedFilters.id && !s.id.includes(appliedFilters.id)) return false;
+      if (appliedFilters.name && !s.name.includes(appliedFilters.name))
+        return false;
 
       if (
-        filters.types.length > 0 &&
-        !filters.types.some((t) => s.types.includes(t))
+        appliedFilters.types.length > 0 &&
+        !appliedFilters.types.some((t) => s.types.includes(t))
       )
         return false;
 
-      if (filters.status !== "すべて" && s.status !== filters.status)
+      if (
+        appliedFilters.status !== "すべて" &&
+        s.status !== appliedFilters.status
+      )
         return false;
 
       return true;
     });
-  }, [filters, salons]);
+  }, [appliedFilters, salons]);
 
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 30;
@@ -56,14 +62,16 @@ export default function SalonListPage() {
         <div className="section-divider--tight" />
 
         <div className="grid grid-cols-[2fr_3fr] gap-12">
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-5">
             <div className="field">
               <label className="field-label">サロンID</label>
               <input
                 className="input"
                 placeholder="サロンIDを入力"
-                value={filters.id}
-                onChange={(e) => setFilters({ ...filters, id: e.target.value })}
+                value={inputFilters.id}
+                onChange={(e) =>
+                  setInputFilters({ ...inputFilters, id: e.target.value })
+                }
               />
             </div>
 
@@ -72,9 +80,9 @@ export default function SalonListPage() {
               <input
                 className="input"
                 placeholder="サロン名を入力"
-                value={filters.name}
+                value={inputFilters.id}
                 onChange={(e) =>
-                  setFilters({ ...filters, name: e.target.value })
+                  setInputFilters({ ...inputFilters, id: e.target.value })
                 }
               />
             </div>
@@ -88,13 +96,13 @@ export default function SalonListPage() {
                   <label key={t} className="flex items-center gap-1">
                     <input
                       type="checkbox"
-                      checked={filters.types.includes(t as SalonType)}
+                      checked={inputFilters.types.includes(t as SalonType)}
                       onChange={(e) =>
-                        setFilters({
-                          ...filters,
+                        setInputFilters({
+                          ...inputFilters,
                           types: e.target.checked
-                            ? [...filters.types, t as SalonType]
-                            : filters.types.filter((x) => x !== t),
+                            ? [...inputFilters.types, t as SalonType]
+                            : inputFilters.types.filter((x) => x !== t),
                         })
                       }
                     />
@@ -111,10 +119,10 @@ export default function SalonListPage() {
                   <label key={s} className="flex items-center gap-1">
                     <input
                       type="radio"
-                      checked={filters.status === s}
+                      checked={inputFilters.status === s}
                       onChange={() =>
-                        setFilters({
-                          ...filters,
+                        setInputFilters({
+                          ...inputFilters,
                           status: s as any,
                         })
                       }
@@ -127,17 +135,28 @@ export default function SalonListPage() {
           </div>
         </div>
         <div className="flex justify-center gap-3 pt-2">
-          <button className="button-primary px-10">検索</button>
+          <button
+            className="button-primary px-10"
+            onClick={() => {
+              setAppliedFilters(inputFilters);
+              setPage(1);
+            }}
+          >
+            検索
+          </button>
           <button
             className="button-secondary px-8"
-            onClick={() =>
-              setFilters({
+            onClick={() => {
+              const cleared = {
                 id: "",
                 name: "",
                 types: [],
-                status: "すべて",
-              })
-            }
+                status: "すべて" as const,
+              };
+              setInputFilters(cleared);
+              setAppliedFilters(cleared);
+              setPage(1);
+            }}
           >
             クリア
           </button>
@@ -156,8 +175,8 @@ export default function SalonListPage() {
       </div>
 
       <div className="card gap-0">
-        <div className="grid grid-cols-[160px_200px_1fr_120px_100px] text-s-medium text-gray-500 pb-2">
-          <div>サロンID</div>
+        <div className="grid grid-cols-[150px_250px_1fr_130px_110px] text-s-medium text-gray-500 pb-2">
+          <div className="pl-5">サロンID</div>
           <div>サロン種別</div>
           <div>サロン名</div>
           <div>ステータス</div>
@@ -168,8 +187,8 @@ export default function SalonListPage() {
 
         {filtered.map((s) => (
           <div key={s.id}>
-            <div className="grid grid-cols-[160px_200px_1fr_120px_100px] items-center py-4">
-              <div className="text-m-medium">{s.id}</div>
+            <div className="grid grid-cols-[150px_250px_1fr_130px_110px] text-s-medium items-center py-3">
+              <div className="text-m-medium pl-5">{s.id}</div>
               <div className="text-m-medium">{s.types.join(" / ")}</div>
               <div className="text-m-medium truncate">{s.name}</div>
               <div className="text-m-medium">{s.status}</div>

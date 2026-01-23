@@ -70,7 +70,7 @@ export default function ReservationDetailPage() {
       </div>
 
       <div className="card">
-        <section className="flex flex-col gap-4">
+        <section className="flex flex-col gap-4.5">
           <div className="icon-text-row">
             <div className="icon-square" />
             <div />
@@ -109,7 +109,7 @@ export default function ReservationDetailPage() {
 
         <div className="section-divider--normal" />
 
-        <section className="flex flex-col gap-4">
+        <section className="flex flex-col gap-4.5">
           <div className="flex items-center justify-between">
             <div className="icon-text-row">
               <div className="icon-square" />
@@ -145,7 +145,7 @@ export default function ReservationDetailPage() {
 
         <div className="section-divider--normal" />
 
-        <section className="flex flex-col gap-4">
+        <section className="flex flex-col gap-4.5">
           <div className="flex items-center justify-between">
             <div className="icon-text-row">
               <div className="icon-square" />

@@ -9,6 +9,7 @@ export type Salon = {
   name: string;
   status: Status;
   email: string;
+  phone: string;
   adminMemo: string;
 };
 
@@ -38,6 +39,7 @@ export const useSalonStore = create<State>()((set, get) => ({
       types: ["ヘア", "ネイル"],
       status: "有効",
       email: "tokyo@salon.co.jp",
+      phone: "09012345678",
       adminMemo: "",
     },
     {
@@ -46,6 +48,7 @@ export const useSalonStore = create<State>()((set, get) => ({
       types: ["ヘア"],
       status: "有効",
       email: "osaka@salon.co.jp",
+      phone: "09012345678",
       adminMemo: "",
     },
     {
@@ -54,6 +57,7 @@ export const useSalonStore = create<State>()((set, get) => ({
       types: ["ネイル"],
       status: "停止",
       email: "nagoya@salon.co.jp",
+      phone: "09012345678",
       adminMemo: "",
     },
     {
@@ -62,6 +66,7 @@ export const useSalonStore = create<State>()((set, get) => ({
       types: ["リラク", "エステ"],
       status: "有効",
       email: "fukuoka@salon.co.jp",
+      phone: "09012345678",
       adminMemo: "",
     },
   ],

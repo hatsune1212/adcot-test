@@ -19,7 +19,7 @@ export default function PasswordSettingPage() {
         パスワード設定
       </h1>
 
-      <div className="space-y-4 ">
+      <div className="space-y-5">
         <div className="field">
           <label className="field-label">パスワード</label>
           <div className="relative">
@@ -34,7 +34,7 @@ export default function PasswordSettingPage() {
               onClick={() => setShowPassword((prev) => !prev)}
               className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
             >
-              {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+              {showPassword ? <Eye size={20} /> : <EyeOff size={20} />}
             </button>
           </div>
         </div>
@@ -53,7 +53,7 @@ export default function PasswordSettingPage() {
               onClick={() => setShowConfirm((prev) => !prev)}
               className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
             >
-              {showConfirm ? <EyeOff size={20} /> : <Eye size={20} />}
+              {showConfirm ? <Eye size={20} /> : <EyeOff size={20} />}
             </button>
           </div>
         </div>

@@ -57,11 +57,6 @@ const resolveStatus = (r: Reservation, now: Date): Status => {
 };
 
 const today = new Date();
-const setTime = (base: Date, hour: number) => {
-  const d = new Date(base);
-  d.setHours(hour, 0, 0, 0);
-  return d;
-};
 
 const setTimeWithMinute = (base: Date, hour: number, minute: number) => {
   const d = new Date(base);
@@ -193,24 +188,6 @@ export default function ReservationListPage() {
     const start = (page - 1) * PAGE_SIZE;
     return searchedFiltered.slice(start, start + PAGE_SIZE);
   }, [searchedFiltered, page]);
-  const handleCsvExport = () => {
-    const rows = pageData.map((r) => {
-      const status = resolveStatus(r, now);
-      return {
-        予約ID: r.id,
-        種別: r.type,
-        メニュー名: r.menuName,
-        顧客名: r.customerName,
-        予約日時: `${r.startAt.toLocaleDateString(
-          "ja-JP",
-        )} ${r.startAt.toLocaleTimeString("ja-JP", {
-          hour: "2-digit",
-          minute: "2-digit",
-        })}`,
-        ステータス: status,
-      };
-    });
-  };
 
   const handleClear = () => {
     setFilters({

@@ -29,7 +29,7 @@ export default function PasswordResetPage() {
         <div className="pt-2 flex justify-center">
           <button
             className="square-button px-12 py-2.5 text-[13px] font-medium"
-            onClick={() => router.push(`/password_setting?type=${type}`)}
+            onClick={() => router.push(`/admin/password/forget?type=${type}`)} //送信：遷移なし(今は設計上あり)
           >
             送信
           </button>
