@@ -5,6 +5,13 @@ import { useSearchParams, useRouter } from "next/navigation";
 export default function CreateAccountConfirmPage() {
   const params = useSearchParams();
   const router = useRouter();
+  const handleSendCode = () => {
+    if (!email) return;
+
+    router.push(
+      `/account/confirm/authentication?email=${encodeURIComponent(email)}`,
+    );
+  };
 
   const email = params.get("email") ?? "";
   const lastName = params.get("lastName") ?? "";
@@ -40,14 +47,20 @@ export default function CreateAccountConfirmPage() {
           </div>
 
           <div
-            className="border border-gray-300 rounded-md bg-gray-100
+            className="border border-gray-300 rounded-md bg-gray-200
                           flex items-center justify-center h-18 text-m-medium"
           >
             ロゴ/説明画像
           </div>
 
           <div className="card text-center gap-2">
-            <button className="button-primary">認証コードを送信</button>
+            <button
+              type="button"
+              className="button-primary w-full"
+              onClick={handleSendCode}
+            >
+              認証コードを送信
+            </button>
             <p className="text-s-medium">
               ご登録のメールアドレスに認証コードを送信します
               <br />
@@ -58,12 +71,12 @@ export default function CreateAccountConfirmPage() {
           <div className="card gap-4">
             <div>
               <p className="text-m-bold">メールアドレス / ログインID</p>
-              <p className="text-m-medium">{email}</p>
+              <p className="text-m-medium px-4">{email}</p>
             </div>
 
             <div>
               <p className="text-m-bold">パスワード</p>
-              <p className="text-m-medium">***************</p>
+              <p className="text-m-medium px-4">***************</p>
               <p className="text-s-medium text-gray-500">
                 セキュリティ保護のため表示していません
               </p>
@@ -71,34 +84,40 @@ export default function CreateAccountConfirmPage() {
 
             <div>
               <p className="text-m-bold">お名前</p>
-              <p className="text-m-medium">
+              <p className="text-m-medium px-4">
                 {lastName} {firstName}
               </p>
-              <p className="text-m-medium">
+              <p className="text-m-medium px-4">
                 {lastKana} {firstKana}
               </p>
             </div>
 
             <div>
               <p className="text-m-bold">生年月日</p>
-              <p className="text-m-medium">
+              <p className="text-m-medium px-4">
                 {birthYear}年 {birthMonth}月 {birthDay}日
               </p>
             </div>
 
             <div>
               <p className="text-m-bold">性別</p>
-              <p className="text-m-medium">{gender}</p>
+              <p className="text-m-medium px-4">{gender}</p>
             </div>
 
             <div>
               <p className="text-m-bold">電話番号</p>
-              <p className="text-m-medium">{phone}</p>
+              <p className="text-m-medium px-4">{phone}</p>
             </div>
           </div>
 
           <div className="card gap-2 text-center">
-            <button className="button-primary">認証コードを送信</button>
+            <button
+              type="button"
+              className="button-primary w-full"
+              onClick={handleSendCode}
+            >
+              認証コードを送信
+            </button>
             <p className="text-s-medium">
               ご登録のメールアドレスに認証コードを送信します
               <br />
@@ -108,7 +127,7 @@ export default function CreateAccountConfirmPage() {
 
           <button
             className="button-secondary"
-            onClick={() => router.push(`/create_account?${query}`)}
+            onClick={() => router.push(`/account?${query}`)}
           >
             戻る
           </button>

@@ -16,7 +16,7 @@ export default function Header() {
             admire come true
           </Link>
         </div>
-        <nav className="text-m">
+        <nav className="text-m-medium">
           <span>{userName}様</span>
         </nav>
       </div>

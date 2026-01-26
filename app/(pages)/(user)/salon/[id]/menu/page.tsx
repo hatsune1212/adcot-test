@@ -6,6 +6,7 @@ import CategoryTabs from "../../../_components/CategoryTabs";
 import BottomNav from "../../../_components/BottomNav";
 import Link from "next/link";
 import MenuFilterModal from "./_components/MenuFilterModal";
+import { Heart, MapPin } from "lucide-react";
 
 const SET_MENUS = {
   ヘア: [
@@ -209,7 +210,7 @@ export default function MenuListPage() {
   const params = useParams();
   const categories = useMemo(() => Object.keys(SET_MENUS) as Category[], []);
   const [selectedCategory, setSelectedCategory] = useState<Category>(
-    categories[0]
+    categories[0],
   );
   const [filter, setFilter] = useState<FilterCondition>({
     categories: [],
@@ -271,7 +272,7 @@ export default function MenuListPage() {
           />
 
           <div className="page-tabs">
-            <button onClick={() => router.push(`/salon/${id}/salon_detail`)}>
+            <button onClick={() => router.push(`/salon/${id}/detail`)}>
               サロン情報
             </button>
             <button data-active disabled>
@@ -288,11 +289,13 @@ export default function MenuListPage() {
                 type="button"
                 aria-label="お気に入り"
                 onClick={() => setIsFavorite((v) => !v)}
-                className={`text-m-bold ${
-                  isFavorite ? "text-red-500" : "text-gray-400"
-                }`}
+                className="inline-flex items-center justify-center"
               >
-                {isFavorite ? "♥" : "♡"}
+                <Heart
+                  className={`w-5 h-5 transition
+      ${isFavorite ? "fill-red-500 text-red-500" : "text-gray-400"}
+    `}
+                />
               </button>
             </div>
 
@@ -325,90 +328,88 @@ export default function MenuListPage() {
             メニュー数 {visibleMenus.length} 件
           </div>
 
-          <section className="card">
-            {visibleMenus.map((menu) => (
-              <section key={menu.id} className="section-box">
-                <div className="header-row">
-                  <div className="tag-list">
-                    {menu.tags.map((tag) => (
-                      <span key={tag} className="tag">
-                        {tag}
-                      </span>
-                    ))}
+          {visibleMenus.map((menu) => (
+            <section key={menu.id} className="card mt-2">
+              <div className="header-row">
+                <div className="tag-list">
+                  {menu.tags.map((tag) => (
+                    <span key={tag} className="tag">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  aria-label="お気に入り"
+                  onClick={() => setIsFavorite((v) => !v)}
+                  className="inline-flex items-center justify-center"
+                >
+                  <Heart
+                    className={`w-5 h-5 transition
+      ${isFavorite ? "fill-red-500 text-red-500" : "text-gray-400"}
+    `}
+                  />
+                </button>
+              </div>
+
+              <h3 className="text-m-bold">{menu.name}</h3>
+
+              <div className="header-row text-m-medium">
+                <span>¥{menu.price.toLocaleString()}</span>
+                <span>施術時間の目安：{menu.duration}分</span>
+              </div>
+
+              <div className="section-divider--normal" />
+
+              <div className="serviceImages">
+                {images.map((img, index) => (
+                  <div key={index} className="serviceImage">
+                    {img}
                   </div>
+                ))}
+              </div>
 
-                  <button
-                    type="button"
-                    aria-label="お気に入り"
-                    onClick={() => setIsFavorite((v) => !v)}
-                    className={`text-m-bold leading-none
-          inline-flex items-center justify-center
-          w-5 h-5
-          ${isFavorite ? "text-red-500" : "text-gray-400"}
-        `}
-                  >
-                    {isFavorite ? "♥" : "♡"}
-                  </button>
-                </div>
+              <p className="text-s-medium py-2">
+                {truncateText(menu.description)}
+              </p>
 
-                <h3 className="text-m-bold">{menu.name}</h3>
+              <Link href={`/salon/${id}/menu/detail`}>
+                <button className="button-primary w-full">
+                  メニュー詳細を見る
+                </button>
+              </Link>
 
-                <div className="header-row text-m-medium">
-                  <span>¥{menu.price.toLocaleString()}</span>
-                  <span>施術時間の目安：{menu.duration}分</span>
-                </div>
+              <div className="section-divider--normal" />
 
-                <div className="section-divider--normal" />
+              <div className="icon-text-row text-m-bold">
+                <span className="icon-square" />
+                無料セットメニュー
+              </div>
 
-                <div className="serviceImages">
-                  {images.map((img, index) => (
-                    <div key={index} className="serviceImage">
-                      {img}
-                    </div>
-                  ))}
-                </div>
-
-                <p className="text-s-medium py-2">
-                  {truncateText(menu.description)}
-                </p>
-
-                <Link href={`/salon/${id}/detail`}>
-                  <button className="button-primary w-full">
-                    メニュー詳細を見る
-                  </button>
-                </Link>
-
-                <div className="section-divider--normal" />
-
-                <div className="icon-text-row text-m-bold">
-                  <span className="icon-square" />
-                  無料セットメニュー
-                </div>
-
-                <div className="setMenuGrid">
-                  {[1, 2].map((i) => (
-                    <div key={i} className="setMenuCard">
-                      <div className="text-s-medium flex flex-col gap-3">
-                        <div>セットメニュー名XXXXXX</div>
-                        <div className="text-m-bold">
-                          通常価格 <span className="line-through">¥5,000</span>{" "}
-                          → 無料！
-                        </div>
-                        <div>施術時間の目安：90分</div>
-                        <div>サロン名 サロン名</div>
-                        <div>渋谷駅 徒歩5分</div>
-                        <Link href={`/salon/${reserveId}/reserve`}>
-                          <button className="button-secondary w-full">
-                            セット予約する
-                          </button>
-                        </Link>
+              <div className="setMenuGrid">
+                {[1, 2].map((i) => (
+                  <div key={i} className="setMenuCard">
+                    <div className="text-s-medium flex flex-col gap-3">
+                      <div>セットメニュー名XXXXXX</div>
+                      <div className="text-m-bold">
+                        通常価格 <span className="line-through">¥5,000</span> →
+                        無料！
                       </div>
+                      <div>施術時間の目安：90分</div>
+                      <div>サロン名 サロン名</div>
+                      <div>渋谷駅 徒歩5分</div>
+                      <Link href={`/salon/${reserveId}/reserve`}>
+                        <button className="button-secondary w-full">
+                          セット予約する
+                        </button>
+                      </Link>
                     </div>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </section>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
 
           <Link href={`/salon/${id}/detail`}>
             <button className="button-secondary w-full">

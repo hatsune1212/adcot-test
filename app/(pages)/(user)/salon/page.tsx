@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import BottomNav from "../_components/BottomNav";
 import CategoryTabs from "../_components/CategoryTabs";
 import { useRouter } from "next/navigation";
+import { Calendar } from "lucide-react";
 
 type MenuKey = string;
 
@@ -34,7 +35,7 @@ type DateKey = (typeof dateOptions)[number]["key"];
 export default function SalonPage() {
   const router = useRouter();
   const [selectedCategory, setSelectedCategory] = useState<string>(
-    categories[0]
+    categories[0],
   );
   const [salonName, setSalonName] = useState("");
   const [station, setStation] = useState("");
@@ -66,16 +67,22 @@ export default function SalonPage() {
 
     return dateOptions.reduce<
       Record<DateKey, { label: string; value: string }>
-    >((acc, option) => {
-      if (option.offset === null) {
-        acc[option.key] = { label: option.label, value: "--/--" };
+    >(
+      (acc, option) => {
+        if (option.offset === null) {
+          acc[option.key] = { label: option.label, value: "--/--" };
+          return acc;
+        }
+        const date = new Date();
+        date.setDate(date.getDate() + option.offset);
+        acc[option.key] = {
+          label: option.label,
+          value: formatter.format(date),
+        };
         return acc;
-      }
-      const date = new Date();
-      date.setDate(date.getDate() + option.offset);
-      acc[option.key] = { label: option.label, value: formatter.format(date) };
-      return acc;
-    }, {} as Record<DateKey, { label: string; value: string }>);
+      },
+      {} as Record<DateKey, { label: string; value: string }>,
+    );
   }, []);
 
   //日付選択モーダル
@@ -120,12 +127,32 @@ export default function SalonPage() {
     }
     setIsDateModalOpen(true);
   };
+  //表示可能な最小／最大月を定義
+  const MIN_MONTH = new Date(today.getFullYear(), today.getMonth() - 2, 1);
+  const MAX_MONTH = new Date(today.getFullYear(), today.getMonth() + 2, 1);
+  const canGoPrevMonth = useMemo(() => {
+    const prev = new Date(
+      calendarDate.getFullYear(),
+      calendarDate.getMonth() - 1,
+      1,
+    );
+    return prev >= MIN_MONTH;
+  }, [calendarDate]);
+
+  const canGoNextMonth = useMemo(() => {
+    const next = new Date(
+      calendarDate.getFullYear(),
+      calendarDate.getMonth() + 1,
+      1,
+    );
+    return next <= MAX_MONTH;
+  }, [calendarDate]);
 
   const handleMenuToggle = (menu: string) => {
     setSelectedMenus((prev) =>
       prev.includes(menu)
         ? prev.filter((item) => item !== menu)
-        : [...prev, menu]
+        : [...prev, menu],
     );
   };
 
@@ -186,7 +213,7 @@ export default function SalonPage() {
                   const isActive = selectedDateKey === option.key;
                   const subLabel =
                     option.key === "custom"
-                      ? customDate || "📅"
+                      ? customDate || <Calendar className="w-4 h-4 mx-auto" />
                       : dateMap[option.key].value;
                   return (
                     <button
@@ -273,14 +300,19 @@ export default function SalonPage() {
           <div className="bg-white rounded-lg w-[320px] p-4">
             <div className="flex items-center justify-between mb-4">
               <button
+                disabled={!canGoPrevMonth}
                 onClick={() =>
+                  canGoPrevMonth &&
                   setCalendarDate(
                     new Date(
                       calendarDate.getFullYear(),
                       calendarDate.getMonth() - 1,
-                      1
-                    )
+                      1,
+                    ),
                   )
+                }
+                className={
+                  !canGoPrevMonth ? "opacity-30 cursor-not-allowed" : ""
                 }
               >
                 ◀
@@ -291,14 +323,19 @@ export default function SalonPage() {
               </div>
 
               <button
+                disabled={!canGoNextMonth}
                 onClick={() =>
+                  canGoNextMonth &&
                   setCalendarDate(
                     new Date(
                       calendarDate.getFullYear(),
                       calendarDate.getMonth() + 1,
-                      1
-                    )
+                      1,
+                    ),
                   )
+                }
+                className={
+                  !canGoNextMonth ? "opacity-30 cursor-not-allowed" : ""
                 }
               >
                 ▶
@@ -315,7 +352,7 @@ export default function SalonPage() {
               {Array.from({ length: getMonthDays(calendarDate).firstDay }).map(
                 (_, i) => (
                   <div key={`empty-${i}`} />
-                )
+                ),
               )}
 
               {Array.from(
@@ -324,7 +361,7 @@ export default function SalonPage() {
                   const date = new Date(
                     calendarDate.getFullYear(),
                     calendarDate.getMonth(),
-                    i + 1
+                    i + 1,
                   );
                   date.setHours(0, 0, 0, 0);
 
@@ -354,7 +391,7 @@ export default function SalonPage() {
                       {i + 1}
                     </button>
                   );
-                }
+                },
               )}
             </div>
 

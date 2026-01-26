@@ -72,6 +72,30 @@ export default function MenuFilterContent({
         </div>
       </div>
       <div className="field">
+        <div className="text-m-bold">メインサービス</div>
+
+        <div className="select-grid">
+          {mainMenus.map((menu) => {
+            const isSelected = mainSelectedMenus.includes(menu);
+            return (
+              <button
+                key={menu}
+                type="button"
+                className={isSelected ? "button-primary" : "button-secondary"}
+                onClick={() => toggleMainMenu(menu)}
+              >
+                {menu}
+              </button>
+            );
+          })}
+        </div>
+
+        <button className="button-secondary w-full" onClick={clearMainMenus}>
+          クリア
+        </button>
+      </div>
+      <div className="section-divider--normal" />
+      <div className="field">
         <div className="text-m-bold">セットサービス</div>
 
         <div className="page-tabs">
@@ -105,30 +129,6 @@ export default function MenuFilterContent({
         </div>
 
         <button className="button-secondary w-full" onClick={clearSetMenus}>
-          クリア
-        </button>
-      </div>
-      <div className="section-divider--normal" />
-      <div className="field">
-        <div className="text-m-bold">メインサービス</div>
-
-        <div className="select-grid">
-          {mainMenus.map((menu) => {
-            const isSelected = mainSelectedMenus.includes(menu);
-            return (
-              <button
-                key={menu}
-                type="button"
-                className={isSelected ? "button-primary" : "button-secondary"}
-                onClick={() => toggleMainMenu(menu)}
-              >
-                {menu}
-              </button>
-            );
-          })}
-        </div>
-
-        <button className="button-secondary w-full" onClick={clearMainMenus}>
           クリア
         </button>
       </div>

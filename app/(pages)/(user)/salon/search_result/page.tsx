@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import CategoryTabs from "../../_components/CategoryTabs";
 import BottomNav from "../../_components/BottomNav";
 import Link from "next/link";
+import { Heart, MapPin } from "lucide-react";
 
 const categories = ["ヘア", "ネイル", "まつ毛", "リラク", "エステ"];
 
@@ -78,23 +79,24 @@ export default function SearchResultPage() {
                   type="button"
                   aria-label="お気に入り"
                   onClick={() => setIsFavorite((v) => !v)}
-                  className={`text-m-bold leading-none
-                    inline-flex items-center justify-center
-                    w-5 h-5
-                    transition
-                    ${isFavorite ? "text-red-500" : "text-gray-400"}
-                  `}
+                  className="inline-flex items-center justify-center"
                 >
-                  {isFavorite ? "♥" : "♡"}
+                  <Heart
+                    className={`w-5 h-5 transition
+      ${isFavorite ? "fill-red-500 text-red-500" : "text-gray-400"}
+    `}
+                  />
                 </button>
               </div>
 
-              <h3 className="text-m-bold">人気メニュー！カット／カラー</h3>
-              <div className="flex justify-between text-m-medium">
-                <span>¥4,500</span>
-                <span>時間目安：90分</span>
-              </div>
+              <div className="flex justify-between items-start">
+                <h3 className="text-m-bold">人気メニュー！カット／カラー</h3>
 
+                <div className="text-m-medium text-right">
+                  <div>¥4,500</div>
+                  <div>時間目安：90分</div>
+                </div>
+              </div>
               <div className="section-divider--tight" />
               <div className="serviceImages gap-2 mb-2">
                 {images.map((img, index) => (
@@ -127,7 +129,7 @@ export default function SearchResultPage() {
                       <div className="header-row">
                         <div>セットメニュー名XXXXXX</div>
                         <Link href={`/salon/${menuDetailId}/detail`}>
-                          <button className="button-secondary text-[10px] px-1.5 py-0.5">
+                          <button className="button-secondary text-[10px] px-2 py-1">
                             メニュー詳細を見る
                           </button>
                         </Link>
@@ -144,8 +146,9 @@ export default function SearchResultPage() {
                       <div>サロン名 サロン名サロン名 サロン名サロン名</div>
                       <div className="header-row">
                         <div>渋谷駅 徒歩5分 / 表参道駅 徒歩10分</div>
-                        <button className="button-secondary text-[9px]">
-                          📍MAP
+                        <button className="button-secondary text-[9px] flex items-center gap-1">
+                          <MapPin className="w-3.5 h-3.5" />
+                          MAP
                         </button>
                       </div>
                       <Link href={`/salon/${reserveId}/reserve`}>
@@ -160,8 +163,8 @@ export default function SearchResultPage() {
             </section>
           </section>
 
-          <section className="card mt-4">
-            <div className="icon-text-row text-m-bold">
+          <section className="card mt-1">
+            <div className="icon-text-row text-m-medium">
               <span className="icon-square" />
               サロンABC
             </div>
@@ -170,7 +173,10 @@ export default function SearchResultPage() {
                 <span className="icon-square" />
                 渋谷駅 徒歩5分 ／ 表参道駅 徒歩10分
               </div>
-              <button className="button-secondary text-[9px]">📍MAP</button>
+              <button className="button-secondary text-[9px] flex items-center gap-1">
+                <MapPin className="w-3.5 h-3.5" />
+                MAP
+              </button>
             </div>
 
             <Link href={`/salon/${salonId}/detail`}>

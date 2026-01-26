@@ -10,16 +10,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ja">
       <body>
-        <div className="min-h-screen flex flex-col">
+        <div className="page-root min-h-screen flex flex-col">
           <Header />
 
-          <main className="flex-1">
-            {children}
+          <main className="flex-1">{children}</main>
+          <BottomNav activeKey="search" />
 
-            <BottomNav activeKey="search" />
-
-            <Footer />
-          </main>
+          <Footer />
         </div>
       </body>
     </html>

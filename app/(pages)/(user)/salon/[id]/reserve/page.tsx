@@ -1,11 +1,25 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
+import { useState } from "react";
 import ReservationCalendar from "./components/ReservationCalendar";
+import { useSearchParams } from "next/navigation";
 
 export default function Pages() {
   const router = useRouter();
-  const { id } = useParams<{ id: string }>();
+  const params = useParams();
+  const { id: salonId } = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
+  const mainParam = searchParams.get("main");
+  const setParam = searchParams.get("set");
+  const [mainDate, setMainDate] = useState<Date | null>(
+    mainParam ? new Date(mainParam) : null,
+  );
+  const [setDate, setSetDate] = useState<Date | null>(
+    setParam ? new Date(setParam) : null,
+  );
+  const [customerName] = useState("山田太郎");
+  const [customerTel] = useState("09012345678");
 
   return (
     <div className="page-root">
@@ -35,7 +49,13 @@ export default function Pages() {
             </div>
             <div className="header-row text-m-bold">¥4,500</div>
             <div className="section-divider--tight" />
-            <ReservationCalendar />
+            <ReservationCalendar
+              selectedDate={mainDate}
+              onSelect={(date) => {
+                setMainDate(date);
+                setSetDate(null);
+              }}
+            />
           </section>
 
           <div className="text-m-bold text-center">セットメニューの予約</div>
@@ -56,11 +76,29 @@ export default function Pages() {
               </span>
             </div>
             <div className="section-divider--tight" />
-            <ReservationCalendar />
+
+            {mainDate && (
+              <ReservationCalendar
+                selectedDate={setDate}
+                onSelect={(date) => {
+                  setSetDate(date);
+                  if (date) {
+                    router.push(
+                      `/salon/${salonId}/reserve/confirm` +
+                        `?main=${mainDate.toISOString()}` +
+                        `&set=${date.toISOString()}` +
+                        `&name=${encodeURIComponent(customerName)}` +
+                        `&tel=${encodeURIComponent(customerTel)}`,
+                    );
+                  }
+                }}
+                baseDate={mainDate}
+                durationMinutes={90}
+              />
+            )}
           </section>
         </div>
       </div>
-
     </div>
   );
 }

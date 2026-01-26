@@ -5,6 +5,7 @@ import { useParams, usePathname, useRouter } from "next/navigation";
 import CategoryTabs from "../../../_components/CategoryTabs";
 import BottomNav from "../../../_components/BottomNav";
 import Link from "next/link";
+import { Heart, MapPin } from "lucide-react";
 
 const categories = ["ヘア", "ネイル", "まつ毛", "リラク", "エステ"];
 
@@ -32,12 +33,12 @@ export default function SalonDetailPage() {
             <button data-active disabled>
               サロン情報
             </button>
-            <button onClick={() => router.push(`/salon/${id}/menu_list`)}>
+            <button onClick={() => router.push(`/salon/${id}/menu`)}>
               メニュー
             </button>
           </div>
 
-          <section className="card">
+          <section className="card mt-1">
             <div className="header-row">
               <h2 className="text-m-medium">
                 サロン名サロン名サロン名サロン名サロン名サロン名サロン名サロン名サロン名サロン名サロン名サロン名サロン名サロン名サロン名サロン名
@@ -46,29 +47,23 @@ export default function SalonDetailPage() {
                 type="button"
                 aria-label="お気に入り"
                 onClick={() => setIsFavorite((v) => !v)}
-                className={`text-m-bold ${
-                  isFavorite ? "text-red-500" : "text-gray-400"
-                }`}
+                className="inline-flex items-center justify-center"
               >
-                {isFavorite ? "♥" : "♡"}
+                <Heart
+                  className={`w-5 h-5 transition
+      ${isFavorite ? "fill-red-500 text-red-500" : "text-gray-400"}
+    `}
+                />
               </button>
             </div>
 
             <div className="section-divider--normal" />
 
-            <Link href={`/salon/${menuId}/menu`}>
-              <button className="button-secondary  w-full">
-                メニューを見る
-              </button>
-            </Link>
-          </section>
+            <div className="icon-text-row text-m-bold px-2 py-1">
+              <span className="icon-square" />
+              サロン紹介
+            </div>
 
-          <div className="icon-text-row text-m-bold px-2 py-1">
-            <span className="icon-square" />
-            サロン紹介
-          </div>
-
-          <section className="card">
             <div className="salonImages">
               <div className="mainImage">サロン画像</div>
 
@@ -88,7 +83,7 @@ export default function SalonDetailPage() {
 
           <div className="icon-text-row text-m-bold px-2 py-1">
             <span className="icon-square" />
-            サロン紹介
+            サロン情報
           </div>
 
           <section>
@@ -102,8 +97,9 @@ export default function SalonDetailPage() {
                     <div className="mt-1">住所住所住所住所</div>
                   </div>
                   <div className="flex items-start">
-                    <button className="button-secondary text-[9px]">
-                      📍MAP
+                    <button className="button-secondary text-[9px] flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5" />
+                      MAP
                     </button>
                   </div>
                 </div>
@@ -149,9 +145,6 @@ export default function SalonDetailPage() {
               </div>
             </section>
           </section>
-          <Link href={`/salon/${menuId}/menu`}>
-            <button className="button-primary w-full">メニューを見る</button>
-          </Link>
         </div>
       </div>
     </div>

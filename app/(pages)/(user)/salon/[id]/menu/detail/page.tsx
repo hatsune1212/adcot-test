@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import CategoryTabs from "../../../../_components/CategoryTabs";
 import BottomNav from "../../../../_components/BottomNav";
 import Link from "next/link";
+import { Heart, MapPin } from "lucide-react";
 
 const categories = ["ヘア", "ネイル", "まつ毛", "リラク", "エステ"];
 
@@ -52,15 +53,17 @@ export default function SalonMenuPage() {
                 type="button"
                 aria-label="お気に入り"
                 onClick={() => setIsFavorite((v) => !v)}
-                className={`text-m-bold ${
-                  isFavorite ? "text-red-500" : "text-gray-400"
-                }`}
+                className="inline-flex items-center justify-center"
               >
-                {isFavorite ? "♥" : "♡"}
+                <Heart
+                  className={`w-5 h-5 transition
+      ${isFavorite ? "fill-red-500 text-red-500" : "text-gray-400"}
+    `}
+                />
               </button>
             </div>
 
-            <div className="header-row text-m-bold">
+            <div className="header-row text-m-medium">
               <span>¥4,500</span>
               <span>施術時間の目安:90分</span>
             </div>
@@ -106,16 +109,18 @@ export default function SalonMenuPage() {
                 type="button"
                 aria-label="お気に入り"
                 onClick={() => setIsFavorite((v) => !v)}
-                className={`text-m-bold ${
-                  isFavorite ? "text-red-500" : "text-gray-400"
-                }`}
+                className="inline-flex items-center justify-center"
               >
-                {isFavorite ? "♥" : "♡"}
+                <Heart
+                  className={`w-5 h-5 transition
+      ${isFavorite ? "fill-red-500 text-red-500" : "text-gray-400"}
+    `}
+                />
               </button>
             </div>
 
-            <div className="header-row text-m-bold">
-              <span>
+            <div className="header-row text-m-medium">
+              <span className="text-m-bold">
                 <span className="line-through">¥4,500</span> → 無料！
               </span>
               <span>施術時間の目安:90分</span>
@@ -186,11 +191,13 @@ export default function SalonMenuPage() {
                 type="button"
                 aria-label="お気に入り"
                 onClick={() => setIsFavorite((v) => !v)}
-                className={`text-m-bold ${
-                  isFavorite ? "text-red-500" : "text-gray-400"
-                }`}
+                className="inline-flex items-center justify-center"
               >
-                {isFavorite ? "♥" : "♡"}
+                <Heart
+                  className={`w-5 h-5 transition
+      ${isFavorite ? "fill-red-500 text-red-500" : "text-gray-400"}
+    `}
+                />
               </button>
             </div>
 

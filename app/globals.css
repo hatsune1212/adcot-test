@@ -159,6 +159,26 @@ body {
     @apply grid grid-cols-[80px_1fr] gap-5;
   }
 
+  .definition {
+    @apply flex flex-col gap-3 px-2;
+  }
+
+  .definition > div {
+    @apply grid grid-cols-[120px_1fr] gap-6;
+  }
+
+  .definition > div > :first-child {
+    @apply text-[12px] font-medium text-gray-500;
+  }
+
+  .definition > div > :last-child {
+    @apply text-[12px] font-medium text-black;
+  }
+  .definition > div.is-bold > :first-child,
+  .definition > div.is-bold > :last-child {
+    @apply font-bold text-black;
+  }
+
   .tag-list {
     @apply flex flex-wrap gap-2.5;
   }
@@ -174,9 +194,9 @@ body {
 
   .tag-required {
     @apply inline-flex items-center
-           rounded-full
-           px-2.5 py-1
-           text-[11px] font-bold
+           rounded-md
+           px-2 py-1
+           text-[10px] font-bold
            whitespace-nowrap
            bg-gray-200
            text-black;
