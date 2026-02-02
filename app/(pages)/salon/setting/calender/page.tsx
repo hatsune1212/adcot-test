@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import CommonCloseConf from "@/components/common/modal/CommonCloseConf";
 
 const DAYS = ["月", "火", "水", "木", "金", "土", "日"];
 
@@ -40,17 +41,22 @@ export default function CalendarSettingPage() {
   );
 
   const toggleCell = (tIdx: number, dIdx: number) => {
+    setDirty(true);
     setCalendar((prev) =>
       prev.map((row, ti) =>
         ti === tIdx ? row.map((c, di) => (di === dIdx ? !c : c)) : row,
       ),
     );
   };
+
   const getDayIndexFromDate = (date: string) => {
     const d = new Date(date);
     // JS: 日曜=0 → 月曜=0 に変換
     return (d.getDay() + 6) % 7;
   };
+
+  const [dirty, setDirty] = useState(false);
+  const [openCloseConf, setOpenCloseConf] = useState(false);
 
   return (
     <div className="page-content gap-6">
@@ -71,13 +77,19 @@ export default function CalendarSettingPage() {
               <input
                 className="input w-24"
                 value={openTime}
-                onChange={(e) => setOpenTime(e.target.value)}
+                onChange={(e) => {
+                  setOpenTime(e.target.value);
+                  setDirty(true);
+                }}
               />
               〜
               <input
                 className="input w-24"
                 value={closeTime}
-                onChange={(e) => setCloseTime(e.target.value)}
+                onChange={(e) => {
+                  setCloseTime(e.target.value);
+                  setDirty(true);
+                }}
               />
             </div>
           </div>
@@ -87,7 +99,10 @@ export default function CalendarSettingPage() {
             <input
               className="input w-24"
               value={lastAcceptTime}
-              onChange={(e) => setLastAcceptTime(e.target.value)}
+              onChange={(e) => {
+                setLastAcceptTime(e.target.value);
+                setDirty(true);
+              }}
             />
           </div>
 
@@ -99,13 +114,14 @@ export default function CalendarSettingPage() {
                   <input
                     type="checkbox"
                     checked={closedDaysDraft.includes(i)}
-                    onChange={() =>
+                    onChange={() => {
+                      setDirty(true);
                       setClosedDaysDraft((prev) =>
                         prev.includes(i)
                           ? prev.filter((x) => x !== i)
                           : [...prev, i],
-                      )
-                    }
+                      );
+                    }}
                   />
                   {d}曜
                 </label>
@@ -122,7 +138,10 @@ export default function CalendarSettingPage() {
                   type="date"
                   className="input w-44"
                   value={holidayInput}
-                  onChange={(e) => setHolidayInput(e.target.value)}
+                  onChange={(e) => {
+                    setHolidayInput(e.target.value);
+                    setDirty(true);
+                  }}
                 />
                 <button
                   className="button-secondary px-5"
@@ -152,9 +171,10 @@ export default function CalendarSettingPage() {
                     {h}
                     <button
                       className="text-gray-600 hover:text-black"
-                      onClick={() =>
-                        setHolidays((prev) => prev.filter((x) => x !== h))
-                      }
+                      onClick={() => {
+                        setDirty(true);
+                        setHolidays((prev) => prev.filter((x) => x !== h));
+                      }}
                     >
                       ×
                     </button>
@@ -251,11 +271,28 @@ export default function CalendarSettingPage() {
       </div>
 
       <div className="flex justify-end gap-3">
-        <button className="button-secondary px-6" onClick={() => router.back()}>
+        <button
+          className="button-secondary px-6"
+          onClick={() => {
+            if (dirty) {
+              setOpenCloseConf(true);
+            } else {
+              router.push("../menu");
+            }
+          }}
+        >
           閉じる
         </button>
         <button className="button-primary px-6">保存</button>
       </div>
+      <CommonCloseConf
+        isOpen={openCloseConf}
+        onCancel={() => setOpenCloseConf(false)}
+        onExit={() => {
+          setOpenCloseConf(false);
+          router.push("../menu");
+        }}
+      />
     </div>
   );
 }

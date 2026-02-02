@@ -4,6 +4,7 @@ import { useMemo, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { DUMMY_SET_MENUS } from "../../_utils/menuStorage";
 import type { SetMenu, SetMenuDetail } from "../../_utils/menuStorage";
+import CommonCloseConf from "@/components/common/modal/CommonCloseConf";
 
 const PREFECTURES = [
   "東京都",
@@ -33,15 +34,7 @@ export default function SetMenuRegisterPage() {
   const hasChecked = checkedIds.length > 0;
   const [dirty, setDirty] = useState(false);
   const [searched, setSearched] = useState(false);
-
-  const [confirm, setConfirm] = useState<{
-    message: string;
-    onConfirm: (() => void) | null;
-  }>({ message: "", onConfirm: null });
-
-  const openConfirmModal = (message: string, onConfirm: () => void) => {
-    setConfirm({ message, onConfirm });
-  };
+  const [openCloseConf, setOpenCloseConf] = useState(false);
 
   const toggleCheck = (id: string) => {
     setDirty(true);
@@ -323,9 +316,7 @@ export default function SetMenuRegisterPage() {
           disabled={!hasChecked}
           onClick={() => {
             if (dirty) {
-              openConfirmModal("変更内容があります。閉じますか？", () =>
-                router.back(),
-              );
+              setOpenCloseConf(true);
             } else {
               router.back();
             }
@@ -357,30 +348,14 @@ export default function SetMenuRegisterPage() {
         </button>
       </div>
 
-      {confirm.onConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-          <div className="bg-white rounded-lg w-[420px] p-6 flex flex-col gap-6">
-            <div>{confirm.message}</div>
-            <div className="flex justify-end gap-3">
-              <button
-                className="button-secondary"
-                onClick={() => setConfirm({ message: "", onConfirm: null })}
-              >
-                キャンセル
-              </button>
-              <button
-                className="button-primary"
-                onClick={() => {
-                  confirm.onConfirm?.();
-                  setConfirm({ message: "", onConfirm: null });
-                }}
-              >
-                OK
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <CommonCloseConf
+        isOpen={openCloseConf}
+        onCancel={() => setOpenCloseConf(false)}
+        onExit={() => {
+          setOpenCloseConf(false);
+          router.back();
+        }}
+      />
     </div>
   );
 }

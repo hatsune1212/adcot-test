@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { DUMMY_SET_MENUS } from "../_utils/menuStorage";
+
 import {
   MenuForm,
   createEmptyMenu,
@@ -10,6 +11,9 @@ import {
   saveMenu,
   deleteMenu,
 } from "../_utils/menuStorage";
+import CommonCloseConf from "@/components/common/modal/CommonCloseConf";
+import CommonDeleteConf from "@/components/common/modal/CommonDeleteConf";
+import CommonErrorModal from "@/components/common/modal/CommonErrorModal";
 
 type MenuImage = {
   id: string;
@@ -43,14 +47,49 @@ export default function MenuRegisterPage() {
   // DnD
   const [dragIndex, setDragIndex] = useState<number | null>(null);
 
-  // confirm modal
-  const [confirm, setConfirm] = useState<{
-    message: string;
-    onConfirm: (() => void) | null;
-  }>({ message: "", onConfirm: null });
+  const [openCloseConf, setOpenCloseConf] = useState(false);
+  const [openDeleteConf, setOpenDeleteConf] = useState(false);
+  const [errorMessages, setErrorMessages] = useState<string[]>([]);
+  const [openErrorModal, setOpenErrorModal] = useState(false);
 
-  const openConfirmModal = (message: string, onConfirm: () => void) => {
-    setConfirm({ message, onConfirm });
+  const showError = (messages: string[]) => {
+    setErrorMessages(messages);
+    setOpenErrorModal(true);
+  };
+
+  const handleSave = () => {
+    const errors: string[] = [];
+
+    if (!form.name || form.name.trim() === "") {
+      errors.push("メニュー名を入力してください");
+    }
+
+    if (!form.price || form.price.trim() === "") {
+      errors.push("料金を入力してください");
+    }
+
+    if (errors.length > 0) {
+      showError(errors);
+      return;
+    }
+
+    const imagesForSave = images.map((img, idx) => ({
+      id: img.id,
+      name: img.file.name,
+      order: idx,
+    }));
+
+    const id = isEdit && menuId ? menuId : crypto.randomUUID();
+
+    saveMenu({
+      ...form,
+      id,
+      isPublic: form.isPublic,
+      duration: form.duration && form.duration !== "" ? form.duration : "60分",
+      images: imagesForSave as any,
+    });
+
+    router.push("../menu");
   };
 
   const initializedRef = useRef(false);
@@ -205,41 +244,16 @@ export default function MenuRegisterPage() {
     update("setMenus", next);
   };
 
-  const handleSave = () => {
-    // 実運用では images をアップロードしてURLに変換する必要あり。
-    // ここでは「並び順の情報」が持てるように file.name を保存しておく（仮）。
-    const imagesForSave = images.map((img, idx) => ({
-      id: img.id,
-      name: img.file.name,
-      order: idx,
-    })) as any;
-
-    saveMenu({
-      ...form,
-      id: isEdit ? menuId! : crypto.randomUUID(),
-      isPublic: form.isPublic,
-      duration: form.duration && form.duration !== "" ? form.duration : "60分",
-      images: imagesForSave,
-    });
-
-    router.push("../menu");
-  };
-
   const handleClose = () => {
     if (dirty) {
-      openConfirmModal("変更内容があります。閉じますか？", () =>
-        router.push("../menu"),
-      );
+      setOpenCloseConf(true);
     } else {
       router.push("../menu");
     }
   };
 
   const handleDelete = () => {
-    openConfirmModal("このメニューを削除しますか？", () => {
-      deleteMenu(form.id);
-      router.push("../menu");
-    });
+    setOpenDeleteConf(true);
   };
 
   return (
@@ -570,30 +584,30 @@ export default function MenuRegisterPage() {
         </div>
       </div>
 
-      {confirm.onConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-          <div className="bg-white rounded-lg w-[420px] p-6 flex flex-col gap-6">
-            <div>{confirm.message}</div>
-            <div className="flex justify-end gap-3">
-              <button
-                className="button-secondary"
-                onClick={() => setConfirm({ message: "", onConfirm: null })}
-              >
-                キャンセル
-              </button>
-              <button
-                className="button-primary px-3"
-                onClick={() => {
-                  confirm.onConfirm?.();
-                  setConfirm({ message: "", onConfirm: null });
-                }}
-              >
-                OK
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <CommonCloseConf
+        isOpen={openCloseConf}
+        onCancel={() => setOpenCloseConf(false)}
+        onExit={() => {
+          setOpenCloseConf(false);
+          router.push("../menu");
+        }}
+      />
+
+      <CommonDeleteConf
+        isOpen={openDeleteConf}
+        onCancel={() => setOpenDeleteConf(false)}
+        onDelete={() => {
+          deleteMenu(form.id);
+          setOpenDeleteConf(false);
+          router.push("../menu");
+        }}
+      />
+
+      <CommonErrorModal
+        isOpen={openErrorModal}
+        messages={errorMessages}
+        onClose={() => setOpenErrorModal(false)}
+      />
     </div>
   );
 }

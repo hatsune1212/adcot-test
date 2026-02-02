@@ -275,9 +275,9 @@ export default function SalonBasicSettingPage() {
       </div>
 
       <div className="flex justify-end gap-3">
-        <button className="button-secondary px-6" onClick={() => router.back()}>
+        {/* <button className="button-secondary px-6" onClick={() => router.back()}>
           閉じる
-        </button>
+        </button> */}
         <button className="button-primary px-6">保存</button>
       </div>
     </div>

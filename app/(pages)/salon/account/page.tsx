@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSalonStore } from "../../admin/salon/_store/useSalonStore";
+import CommonCloseConf from "@/components/common/modal/CommonCloseConf";
+import CommonErrorModal from "@/components/common/modal/CommonErrorModal";
 
 type SalonType = "ヘア" | "ネイル" | "まつ毛" | "リラク" | "エステ";
 
@@ -45,7 +47,7 @@ export default function SalonAccountPage() {
 
   const handleSave = () => {
     if (password && password !== passwordConfirm) {
-      alert("パスワードが一致しません");
+      showError(["パスワードが一致しません"]);
       return;
     }
 
@@ -56,7 +58,19 @@ export default function SalonAccountPage() {
       types: form.types,
     });
 
+    setDirty(false);
     router.push("/salon/reservation");
+  };
+
+  const [dirty, setDirty] = useState(false);
+  const [openCloseConf, setOpenCloseConf] = useState(false);
+
+  const [errorMessages, setErrorMessages] = useState<string[]>([]);
+  const [openErrorModal, setOpenErrorModal] = useState(false);
+
+  const showError = (messages: string[]) => {
+    setErrorMessages(messages);
+    setOpenErrorModal(true);
   };
 
   return (
@@ -77,7 +91,10 @@ export default function SalonAccountPage() {
           <input
             className="input"
             value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            onChange={(e) => {
+              setForm({ ...form, name: e.target.value });
+              setDirty(true);
+            }}
           />
         </div>
 
@@ -86,7 +103,10 @@ export default function SalonAccountPage() {
           <input
             className="input"
             value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
+            onChange={(e) => {
+              setForm({ ...form, email: e.target.value });
+              setDirty(true);
+            }}
           />
         </div>
 
@@ -95,9 +115,11 @@ export default function SalonAccountPage() {
           <input
             type="password"
             className="input"
-            placeholder="英字・数字・記号を含む8〜64文字"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setDirty(true);
+            }}
           />
         </div>
 
@@ -107,7 +129,10 @@ export default function SalonAccountPage() {
             type="password"
             className="input"
             value={passwordConfirm}
-            onChange={(e) => setPasswordConfirm(e.target.value)}
+            onChange={(e) => {
+              setPasswordConfirm(e.target.value);
+              setDirty(true);
+            }}
           />
         </div>
 
@@ -117,12 +142,13 @@ export default function SalonAccountPage() {
             className="input"
             inputMode="numeric"
             value={form.phone}
-            onChange={(e) =>
+            onChange={(e) => {
               setForm({
                 ...form,
                 phone: e.target.value.replace(/[^0-9]/g, ""),
-              })
-            }
+              });
+              setDirty(true);
+            }}
           />
         </div>
 
@@ -144,14 +170,35 @@ export default function SalonAccountPage() {
       <div className="flex justify-end gap-3">
         <button
           className="button-secondary px-6"
-          onClick={() => router.push("/salon/reservation")}
+          onClick={() => {
+            if (dirty) {
+              setOpenCloseConf(true);
+            } else {
+              router.push("/salon/reservation");
+            }
+          }}
         >
           閉じる
         </button>
+
         <button className="button-primary px-6" onClick={handleSave}>
           保存
         </button>
       </div>
+      <CommonCloseConf
+        isOpen={openCloseConf}
+        onCancel={() => setOpenCloseConf(false)}
+        onExit={() => {
+          setOpenCloseConf(false);
+          router.push("/salon/reservation");
+        }}
+      />
+
+      <CommonErrorModal
+        isOpen={openErrorModal}
+        messages={errorMessages}
+        onClose={() => setOpenErrorModal(false)}
+      />
     </div>
   );
 }
