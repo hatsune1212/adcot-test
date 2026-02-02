@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
+import CommonToast from "@/components/common/toast/CommonToast";
 
 const TABS = ["本日の予約", "先週の予約", "今週の予約", "来週の予約"] as const;
 type Tab = (typeof TABS)[number];
@@ -239,232 +240,255 @@ export default function ReservationListPage() {
     setPage(1);
   };
 
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  useEffect(() => {
+    const raw = sessionStorage.getItem("toast");
+    if (!raw) return;
+
+    const { message } = JSON.parse(raw);
+    setToastMessage(message);
+
+    sessionStorage.removeItem("toast");
+  }, []);
+
   return (
-    <div className="page-content gap-6">
-      <div className="page-tabs sticky top-0 bg-white z-20">
-        {TABS.map((tab) => (
-          <button
-            key={tab}
-            data-active={activeTab === tab || undefined}
-            onClick={() => {
-              setActiveTab(tab);
-              setPage(1);
-            }}
+    <>
+      {toastMessage && (
+        <CommonToast
+          message={toastMessage}
+          onClose={() => setToastMessage(null)}
+        />
+      )}
+      <div className="page-content gap-6">
+        <div className="page-tabs sticky top-0 bg-white z-20">
+          {TABS.map((tab) => (
+            <button
+              key={tab}
+              data-active={activeTab === tab || undefined}
+              onClick={() => {
+                setActiveTab(tab);
+                setPage(1);
+              }}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
+        <div className="card gap-4">
+          <div
+            className="header-row cursor-pointer"
+            onClick={() => setSearchOpen((v) => !v)}
           >
-            {tab}
-          </button>
-        ))}
-      </div>
-      <div className="card gap-4">
-        <div
-          className="header-row cursor-pointer"
-          onClick={() => setSearchOpen((v) => !v)}
-        >
-          <div className="text-m-bold">詳細検索</div>
-          <span className="text-gray-400">{searchOpen ? "⌄" : "^"}</span>
-        </div>
+            <div className="text-m-bold">詳細検索</div>
+            <span className="text-gray-400">{searchOpen ? "⌄" : "^"}</span>
+          </div>
 
-        {searchOpen && (
-          <>
-            <div className="grid grid-cols-3 gap-6">
-              <div className="field">
-                <label className="field-label">予約ID</label>
-                <input
-                  className="input"
-                  value={filters.id}
-                  onChange={(e) =>
-                    setFilters({ ...filters, id: e.target.value })
-                  }
-                />
-              </div>
-              <div className="field">
-                <label className="field-label">サロン名</label>
-                <input
-                  className="input"
-                  value={filters.salonName}
-                  onChange={(e) =>
-                    setFilters({ ...filters, salonName: e.target.value })
-                  }
-                />
-              </div>
-              <div className="field">
-                <label className="field-label">顧客名</label>
-                <input
-                  className="input"
-                  value={filters.customerName}
-                  onChange={(e) =>
-                    setFilters({
-                      ...filters,
-                      customerName: e.target.value,
-                    })
-                  }
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-[minmax(300px,1fr)_minmax(420px,1.2fr)] gap-7">
-              <div className="field">
-                <label className="field-label">メニュー名</label>
-                <input
-                  className="input"
-                  value={filters.menuName}
-                  onChange={(e) =>
-                    setFilters({ ...filters, menuName: e.target.value })
-                  }
-                />
-              </div>
-              <div className="field">
-                <label className="field-label">予約日</label>
-                <div className="flex items-center gap-3">
+          {searchOpen && (
+            <>
+              <div className="grid grid-cols-3 gap-6">
+                <div className="field">
+                  <label className="field-label">予約ID</label>
                   <input
-                    type="date"
-                    className="input w-full"
-                    value={filters.from}
+                    className="input"
+                    value={filters.id}
                     onChange={(e) =>
-                      setFilters({ ...filters, from: e.target.value })
+                      setFilters({ ...filters, id: e.target.value })
                     }
                   />
-                  <span>〜</span>
+                </div>
+                <div className="field">
+                  <label className="field-label">サロン名</label>
                   <input
-                    type="date"
-                    className="input w-full"
-                    value={filters.to}
+                    className="input"
+                    value={filters.salonName}
                     onChange={(e) =>
-                      setFilters({ ...filters, to: e.target.value })
+                      setFilters({ ...filters, salonName: e.target.value })
+                    }
+                  />
+                </div>
+                <div className="field">
+                  <label className="field-label">顧客名</label>
+                  <input
+                    className="input"
+                    value={filters.customerName}
+                    onChange={(e) =>
+                      setFilters({
+                        ...filters,
+                        customerName: e.target.value,
+                      })
                     }
                   />
                 </div>
               </div>
-            </div>
 
-            <div className="flex justify-center gap-3 pt-1">
-              <button
-                className="button-primary px-8"
-                onClick={() => {
-                  setSearched(true);
-                  setPage(1);
-                }}
-              >
-                検索
-              </button>
-              <button className="button-secondary px-7" onClick={handleClear}>
-                クリア
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-
-      <div className="flex items-center justify-between">
-        <div className="list-title-row">
-          <div className="icon-square" />
-          <h2 className="list-title">予約一覧</h2>
-        </div>
-        <button className="square-button" onClick={handleCsvExport}>
-          CSV出力
-        </button>
-      </div>
-
-      <div className="card gap-0 overflow-y-auto">
-        <div
-          className="grid text-s-medium text-gray-500 pb-2 top-0 bg-white z-10 px-5"
-          style={{ gridTemplateColumns: "120px 3fr 1fr 240px 100px 80px" }}
-        >
-          <div>予約ID</div>
-          <div>予約概要</div>
-          <div>顧客名</div>
-          <div>予約日時</div>
-          <div>ステータス</div>
-          <div />
-        </div>
-
-        <div className="section-divider--tight" />
-
-        {pageData.map((r) => {
-          const status = resolveStatus(r, now);
-          return (
-            <div key={r.id}>
-              <div
-                className="grid items-center py-2.5 px-5"
-                style={{
-                  gridTemplateColumns: "120px 3fr 1fr 240px 100px 80px",
-                }}
-              >
-                <div className="text-m-medium">{r.id}</div>
-                <div className="text-m-medium text-gray-500">{r.type}</div>
-                <div className="text-m-medium">{r.customerName}</div>
-
-                <div className="flex gap-3 text-m-medium">
-                  <span>{new Date(r.startAt).toLocaleDateString("ja-JP")}</span>
-                  <span className="text-gray-500">
-                    {r.startAt.toLocaleTimeString("ja-JP", {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                    〜
-                    {new Date(
-                      new Date(r.startAt).setMinutes(
-                        r.startAt.getMinutes() + r.durationMin,
-                      ),
-                    ).toLocaleTimeString("ja-JP", {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </span>
+              <div className="grid grid-cols-[minmax(300px,1fr)_minmax(420px,1.2fr)] gap-7">
+                <div className="field">
+                  <label className="field-label">メニュー名</label>
+                  <input
+                    className="input"
+                    value={filters.menuName}
+                    onChange={(e) =>
+                      setFilters({ ...filters, menuName: e.target.value })
+                    }
+                  />
                 </div>
-
-                <div className={`text-m-medium status ${STATUS_CLASS[status]}`}>
-                  {status}
+                <div className="field">
+                  <label className="field-label">予約日</label>
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="date"
+                      className="input w-full"
+                      value={filters.from}
+                      onChange={(e) =>
+                        setFilters({ ...filters, from: e.target.value })
+                      }
+                    />
+                    <span>〜</span>
+                    <input
+                      type="date"
+                      className="input w-full"
+                      value={filters.to}
+                      onChange={(e) =>
+                        setFilters({ ...filters, to: e.target.value })
+                      }
+                    />
+                  </div>
                 </div>
+              </div>
 
-                <Link
-                  href={{
-                    pathname: `./reservation/${r.id}`,
-                    query: {
-                      type: r.type,
-                      customerName: r.customerName,
-                      menuName: r.menuName,
-                      startAt: r.startAt.toISOString(),
-                      durationMin: String(r.durationMin),
-                      canceled: String(r.canceled),
-                    },
+              <div className="flex justify-center gap-3 pt-1">
+                <button
+                  className="button-primary px-8"
+                  onClick={() => {
+                    setSearched(true);
+                    setPage(1);
                   }}
                 >
-                  <button className="button-secondary button-xs">
-                    詳細
-                  </button>{" "}
-                </Link>
+                  検索
+                </button>
+                <button className="button-secondary px-7" onClick={handleClear}>
+                  クリア
+                </button>
               </div>
+            </>
+          )}
+        </div>
 
-              <div
-                className="grid pb-3"
-                style={{
-                  gridTemplateColumns: "120px 3fr 1fr 240px 100px 80px",
-                }}
-              >
-                <div />
-                <div className="col-span-5 text-m-medium text-gray-800">
-                  {r.menuName}
-                </div>
-              </div>
-
-              <div className="section-divider--normal" />
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="pagination">
-        {[1, 2, 3, 4].map((p) => (
-          <button
-            key={p}
-            onClick={() => setPage(p)}
-            className={`pagination-button ${page === p ? "is-active" : ""}`}
-          >
-            {p}
+        <div className="flex items-center justify-between">
+          <div className="list-title-row">
+            <div className="icon-square" />
+            <h2 className="list-title">予約一覧</h2>
+          </div>
+          <button className="square-button" onClick={handleCsvExport}>
+            CSV出力
           </button>
-        ))}
+        </div>
+
+        <div className="card gap-0 overflow-y-auto">
+          <div
+            className="grid text-s-medium text-gray-500 pb-2 top-0 bg-white z-10 px-5"
+            style={{ gridTemplateColumns: "120px 3fr 1fr 240px 100px 80px" }}
+          >
+            <div>予約ID</div>
+            <div>予約概要</div>
+            <div>顧客名</div>
+            <div>予約日時</div>
+            <div>ステータス</div>
+            <div />
+          </div>
+
+          <div className="section-divider--tight" />
+
+          {pageData.map((r) => {
+            const status = resolveStatus(r, now);
+            return (
+              <div key={r.id}>
+                <div
+                  className="grid items-center py-2.5 px-5"
+                  style={{
+                    gridTemplateColumns: "120px 3fr 1fr 240px 100px 80px",
+                  }}
+                >
+                  <div className="text-m-medium">{r.id}</div>
+                  <div className="text-m-medium text-gray-500">{r.type}</div>
+                  <div className="text-m-medium">{r.customerName}</div>
+
+                  <div className="flex gap-3 text-m-medium">
+                    <span>
+                      {new Date(r.startAt).toLocaleDateString("ja-JP")}
+                    </span>
+                    <span className="text-gray-500">
+                      {r.startAt.toLocaleTimeString("ja-JP", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                      〜
+                      {new Date(
+                        new Date(r.startAt).setMinutes(
+                          r.startAt.getMinutes() + r.durationMin,
+                        ),
+                      ).toLocaleTimeString("ja-JP", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                  </div>
+
+                  <div
+                    className={`text-m-medium status ${STATUS_CLASS[status]}`}
+                  >
+                    {status}
+                  </div>
+
+                  <Link
+                    href={{
+                      pathname: `./reservation/${r.id}`,
+                      query: {
+                        type: r.type,
+                        customerName: r.customerName,
+                        menuName: r.menuName,
+                        startAt: r.startAt.toISOString(),
+                        durationMin: String(r.durationMin),
+                        canceled: String(r.canceled),
+                      },
+                    }}
+                  >
+                    <button className="button-secondary button-xs">
+                      詳細
+                    </button>{" "}
+                  </Link>
+                </div>
+
+                <div
+                  className="grid pb-3"
+                  style={{
+                    gridTemplateColumns: "120px 3fr 1fr 240px 100px 80px",
+                  }}
+                >
+                  <div />
+                  <div className="col-span-5 text-m-medium text-gray-800">
+                    {r.menuName}
+                  </div>
+                </div>
+
+                <div className="section-divider--normal" />
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="pagination">
+          {[1, 2, 3, 4].map((p) => (
+            <button
+              key={p}
+              onClick={() => setPage(p)}
+              className={`pagination-button ${page === p ? "is-active" : ""}`}
+            >
+              {p}
+            </button>
+          ))}
+        </div>
       </div>
-    </div>
+    </>
   );
 }

@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
+import CommonCloseConf from "@/components/common/modal/CommonCloseConf";
+import CommonErrorModal from "@/components/common/modal/CommonErrorModal";
 
 const ADMIN_ACCOUNT = {
   id: "M0000001",
@@ -20,16 +22,13 @@ export default function AdminAccountPage() {
 
   const [password, setPassword] = useState("");
   const [passwordConfirm, setPasswordConfirm] = useState("");
-  const [passwordError, setPasswordError] = useState("");
-
   const [showPassword, setShowPassword] = useState(false);
   const [showPasswordConfirm, setShowPasswordConfirm] = useState(false);
 
   const handleSave = () => {
-    if (passwordError) return;
-
-    if (password || passwordConfirm) {
-      if (!password || !passwordConfirm) return;
+    if (password && password !== passwordConfirm) {
+      showError(["パスワードが一致しません"]);
+      return;
     }
 
     console.log({
@@ -39,8 +38,22 @@ export default function AdminAccountPage() {
       email,
       password: password || undefined,
     });
-
+    sessionStorage.setItem(
+      "toast",
+      JSON.stringify({ message: "保存しました" }),
+    );
     router.push("/admin/reservation");
+  };
+
+  const [dirty, setDirty] = useState(false);
+  const [openCloseConf, setOpenCloseConf] = useState(false);
+
+  const [errorMessages, setErrorMessages] = useState<string[]>([]);
+  const [openErrorModal, setOpenErrorModal] = useState(false);
+
+  const showError = (messages: string[]) => {
+    setErrorMessages(messages);
+    setOpenErrorModal(true);
   };
 
   return (
@@ -63,7 +76,10 @@ export default function AdminAccountPage() {
               <input
                 type="radio"
                 checked={isActive}
-                onChange={() => setIsActive(true)}
+                onChange={() => {
+                  setIsActive(true);
+                  setDirty(true);
+                }}
               />
               有効
             </label>
@@ -71,7 +87,10 @@ export default function AdminAccountPage() {
               <input
                 type="radio"
                 checked={!isActive}
-                onChange={() => setIsActive(false)}
+                onChange={() => {
+                  setIsActive(false);
+                  setDirty(true);
+                }}
               />
               無効
             </label>
@@ -83,7 +102,10 @@ export default function AdminAccountPage() {
           <input
             className="input h-9"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              setDirty(true);
+            }}
           />
         </div>
 
@@ -92,7 +114,10 @@ export default function AdminAccountPage() {
           <input
             className="input h-9"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setDirty(true);
+            }}
           />
         </div>
 
@@ -106,14 +131,8 @@ export default function AdminAccountPage() {
               className="input h-9 pr-10 w-full"
               value={password}
               onChange={(e) => {
-                const v = e.target.value;
-                setPassword(v);
-
-                if (passwordConfirm && v !== passwordConfirm) {
-                  setPasswordError("パスワードが一致しません");
-                } else {
-                  setPasswordError("");
-                }
+                setPassword(e.target.value);
+                setDirty(true);
               }}
             />
             <button
@@ -136,26 +155,17 @@ export default function AdminAccountPage() {
               className="input h-9 pr-10 w-full"
               value={passwordConfirm}
               onChange={(e) => {
-                const v = e.target.value;
-                setPasswordConfirm(v);
-
-                if (password && password !== v) {
-                  setPasswordError("パスワードが一致しません");
-                } else {
-                  setPasswordError("");
-                }
+                setPasswordConfirm(e.target.value);
+                setDirty(true);
               }}
             />
             <button
               type="button"
               onClick={() => setShowPasswordConfirm((v) => !v)}
-              className="absolute inset-y-0 right-3 flex items-center text-gray-400 hover:text-gray-600"
+              className="absolute inset-y-0 right-3 flex items-center text-gray-400"
             >
               {showPasswordConfirm ? <Eye size={18} /> : <EyeOff size={18} />}
             </button>
-          </div>
-          <div className="mt-1 h-5 text-s-medium text-red-500 col-start-2">
-            {passwordError}
           </div>
         </div>
       </div>
@@ -163,21 +173,35 @@ export default function AdminAccountPage() {
       <div className="flex justify-end gap-3">
         <button
           className="button-secondary px-4"
-          onClick={() => router.push("/admin/reservation")}
+          onClick={() => {
+            if (dirty) {
+              setOpenCloseConf(true);
+            } else {
+              router.push("/admin/reservation");
+            }
+          }}
         >
           閉じる
         </button>
 
-        <button
-          className={`button-primary px-5 ${
-            passwordError ? "opacity-50 cursor-not-allowed" : ""
-          }`}
-          onClick={handleSave}
-          disabled={Boolean(passwordError)}
-        >
+        <button className="button-primary px-5" onClick={handleSave}>
           保存
         </button>
       </div>
+      <CommonCloseConf
+        isOpen={openCloseConf}
+        onCancel={() => setOpenCloseConf(false)}
+        onExit={() => {
+          setOpenCloseConf(false);
+          router.push("/admin/reservation");
+        }}
+      />
+
+      <CommonErrorModal
+        isOpen={openErrorModal}
+        messages={errorMessages}
+        onClose={() => setOpenErrorModal(false)}
+      />
     </div>
   );
 }

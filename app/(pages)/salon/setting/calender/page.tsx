@@ -283,7 +283,18 @@ export default function CalendarSettingPage() {
         >
           閉じる
         </button>
-        <button className="button-primary px-6">保存</button>
+        <button
+          className="button-primary px-6"
+          onClick={() => {
+            sessionStorage.setItem(
+              "toast",
+              JSON.stringify({ message: "保存しました" }),
+            );
+            router.push("../menu");
+          }}
+        >
+          保存
+        </button>
       </div>
       <CommonCloseConf
         isOpen={openCloseConf}

@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSalonStore } from "../_store/useSalonStore";
+import CommonCloseConf from "@/components/common/modal/CommonCloseConf";
+import CommonDeleteConf from "@/components/common/modal/CommonDeleteConf";
 
 type SalonType = "ヘア" | "ネイル" | "まつ毛" | "リラク" | "エステ";
 type Status = "有効" | "停止";
@@ -70,29 +72,39 @@ export default function SalonRegisterPage() {
 
   const handleSave = () => {
     if (isEdit) {
-      updateSalon(form);
+      updateSalon(form)
+      router.push("/admin/salon?toast=update")
     } else {
-      addSalon(form);
+      addSalon(form)
+      router.push("/admin/salon?toast=create");
     }
-    router.push("/admin/salon");
   };
 
   const handleClose = () => {
     if (dirty) {
-      openConfirmModal("変更内容があります。閉じますか？", () =>
-        router.push("/admin/salon_list"),
-      );
+      setIsCloseOpen(true);
     } else {
       router.push("/admin/salon");
     }
   };
 
   const handleDelete = () => {
-    openConfirmModal("このサロンを削除しますか？", () => {
-      deleteSalon(form.id);
-      router.push("/admin/salon");
-    });
+    setIsDeleteOpen(true);
   };
+
+  const handleConfirmDelete = () => {
+    deleteSalon(form.id);
+    setIsDeleteOpen(false);
+    router.push("/admin/salon?toast=delete")
+  };
+
+  const handleExit = () => {
+    setIsCloseOpen(false);
+    router.push("/admin/salon");
+  };
+
+  const [isCloseOpen, setIsCloseOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
   return (
     <div className="page-content gap-6">
@@ -242,6 +254,17 @@ export default function SalonRegisterPage() {
           </div>
         </div>
       )}
+      <CommonCloseConf
+        isOpen={isCloseOpen}
+        onCancel={() => setIsCloseOpen(false)}
+        onExit={handleExit}
+      />
+
+      <CommonDeleteConf
+        isOpen={isDeleteOpen}
+        onCancel={() => setIsDeleteOpen(false)}
+        onDelete={handleConfirmDelete}
+      />
     </div>
   );
 }

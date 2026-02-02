@@ -340,6 +340,10 @@ export default function SetMenuRegisterPage() {
               "selectedSetMenus",
               JSON.stringify(selected),
             );
+            sessionStorage.setItem(
+              "toast",
+              JSON.stringify({ message: "セットメニューを追加しました" }),
+            );
 
             router.back();
           }}

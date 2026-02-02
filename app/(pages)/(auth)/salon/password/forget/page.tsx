@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
+import CommonPWDone from "@/components/common/modal/CommonPWDone";
 
 export default function PasswordSettingPage() {
   const router = useRouter();
@@ -12,6 +13,7 @@ export default function PasswordSettingPage() {
   const backToLogin = type === "admin" ? "/admin/login" : "/salon/login";
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [openDone, setOpenDone] = useState(false);
 
   return (
     <div>
@@ -66,11 +68,18 @@ export default function PasswordSettingPage() {
         <div className="pt-0 flex justify-center">
           <button
             className="square-button px-12 py-2.5 text-[13px] font-medium"
-            onClick={() => router.push(backToLogin)}
+            onClick={() => {
+              // 本来は API 成功後
+              setOpenDone(true);
+            }}
           >
             確定
           </button>
         </div>
+        <CommonPWDone
+          isOpen={openDone}
+          onGoLogin={() => router.push(backToLogin)}
+        />
       </div>
     </div>
   );

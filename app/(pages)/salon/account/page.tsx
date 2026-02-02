@@ -59,6 +59,10 @@ export default function SalonAccountPage() {
     });
 
     setDirty(false);
+    sessionStorage.setItem(
+      "toast",
+      JSON.stringify({ message: "保存しました" }),
+    );
     router.push("/salon/reservation");
   };
 
