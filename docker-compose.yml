@@ -13,7 +13,8 @@ services:
       MYSQL_PASSWORD: ${DB_PW}
     volumes:
       - ./mysql/conf.d/my.cnf:/etc/mysql/my.cnf
-      - ./data/mysql:/var/lib/mysql
+      - adcot-db-data:/var/lib/
+      - ./mysql/init:/docker-entrypoint-initdb.d
     healthcheck:
       test:
         [
@@ -46,6 +47,8 @@ services:
       - .:/var/www
     networks:
       - default
+volumes:
+  adcot-db-data:
 networks:
   default:
     driver: bridge

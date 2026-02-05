@@ -1,0 +1,100 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url = env("DATABASE_URL")
+}
+
+model Admin {
+  id                Int             @id @default(autoincrement())
+  email             String          @db.VarChar(255) @unique
+  available         Boolean         @default(true)
+  password          String?         @db.VarChar(255)
+  name              String?         @db.VarChar(40)
+  role              Role
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedAt         DateTime        @default(now()) @map("updated_at")
+
+  @@map("admin")
+}
+
+model Shop {
+  id                Int             @id @default(autoincrement())
+  email             String          @db.VarChar(255) @unique
+  public            Boolean         @default(false)
+  available         Boolean         @default(true)
+  password          String?         @db.VarChar(255)
+  category          Json?
+  prefecture        Prefecture?      
+
+  @@map("shop")
+}
+
+enum Role {
+  SuperAdmin
+  Operator
+}
+
+enum PaymentMethod {
+  Cash
+  Card
+  PayPay
+}
+
+enum Prefecture {
+  Hokkaido @map("北海道")
+  Aomori @map("青森県")
+  Iwate @map("岩手県")
+  Miyagi @map("宮城県")
+  Akita @map("秋田県")
+  Yamagata @map("山形県")
+  Fukushima @map("福島県")
+  Ibaraki @map("茨城県")
+  Tochigi @map("栃木県")
+  Gunma @map("群馬県")
+  Saitama @map("埼玉県")
+  Chiba @map("千葉県")
+  Tokyo @map("東京都")
+  Kanagawa @map("神奈川県")
+  Niigata @map("新潟県")
+  Toyama @map("富山県")
+  Ishikawa @map("石川県")
+  Fukui @map("福井県")
+  Yamanashi @map("山梨県")
+  Nagano @map("長野県")
+  Gifu @map("岐阜県")
+  Shizuoka @map("静岡県")
+  Aichi @map("愛知県")
+  Mie @map("三重県")
+  Shiga @map("滋賀県")
+  Kyoto @map("京都府")
+  Osaka @map("大阪府")
+  Hyogo @map("兵庫県")
+  Nara @map("奈良県")
+  Wakayama @map("和歌山県")
+  Tottori @map("鳥取県")
+  Shimane @map("島根県")
+  Okayama @map("岡山県")
+  Hiroshima @map("広島県")
+  Yamaguchi @map("山口県")
+  Tokushima @map("徳島県")
+  Kagawa @map("香川県")
+  Ehime @map("愛媛県")
+  Kochi @map("高知県")
+  Fukuoka @map("福岡県")
+  Saga @map("佐賀県")
+  Nagasaki @map("長崎県")
+  Kumamoto @map("熊本県")
+  Oita @map("大分県")
+  Miyazaki @map("宮崎県")
+  Kagoshima @map("鹿児島県")
+  Okinawa @map("沖縄県")
+}

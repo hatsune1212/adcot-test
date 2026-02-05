@@ -3,10 +3,28 @@
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
+import { adminLogin } from "@/app/actions/admin/action";
 
 export default function SalonLoginPage() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [errorMessage, setErrorMessage] = useState<string | undefined>();
+
+  const login = async () => {
+    setLoading(true);
+    const response = await adminLogin(email, password);
+    setLoading(false);
+    if (response.code === 200) {
+      router.push("../admin/reservation");
+    } else if (response.message) {
+      alert(response.message);
+    } else {
+      alert("ログインに失敗しました。\n時間が経ってから再度お試しください。");
+    }
+  };
 
   return (
     <div>
@@ -17,7 +35,11 @@ export default function SalonLoginPage() {
       <div className="space-y-5">
         <div className="field">
           <label className="field-label">メールアドレス / ログインID</label>
-          <input className="input h-11 w-full" />
+          <input
+            className="input h-11 w-full"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
         </div>
 
         <div className="field">
@@ -27,6 +49,8 @@ export default function SalonLoginPage() {
               type={showPassword ? "text" : "password"}
               className="input h-11 w-full pr-12"
               autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
             />
             <button
               type="button"
@@ -41,7 +65,8 @@ export default function SalonLoginPage() {
         <div className="pt-2 flex justify-center">
           <button
             className="square-button px-12 py-2.5 text-[13px] font-medium"
-            onClick={() => router.push("../admin/reservation")}
+            disabled={loading || email.length === 0 || password.length === 0}
+            onClick={login}
           >
             ログイン
           </button>
