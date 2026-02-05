@@ -12,9 +12,6 @@ export default function Header() {
           <Link href="/salon" className={styles.photo}>
             <div className={styles.photoPlaceholder}>画像</div>
           </Link>
-          <Link href="/salon" className={styles.brand}>
-            admire come true
-          </Link>
         </div>
         <nav className="text-m-medium">
           <span>{userName}様</span>

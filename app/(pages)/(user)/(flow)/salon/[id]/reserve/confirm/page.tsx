@@ -47,12 +47,11 @@ export default function ReserveConfirmPage() {
             予約を完了する
           </button>
 
-          {/* メインサービス */}
           <div className="card">
             <div className="text-m-bold text-center">メインサービスの予約</div>
             <div className="section-divider--tight" />
 
-            <div className="definition">
+            <div className="definition px-3 py-2">
               <div>
                 <div className="label">サロン名</div>
                 <div className="value">サロン名サロン名</div>
@@ -86,9 +85,8 @@ export default function ReserveConfirmPage() {
             </div>
             <div className="section-divider--tight" />
 
-            {/* セットサービス */}
             <div className="text-m-bold text-center">セットサービスの予約</div>
-            <div className="definition">
+            <div className="definition  px-3 py-2">
               <div>
                 <div className="label">サロン名</div>
                 <div className="value">サロン名サロン名</div>
@@ -122,7 +120,6 @@ export default function ReserveConfirmPage() {
             </div>
           </div>
 
-          {/* 支払い */}
           <div className="card">
             <div className="definition">
               <div className="is-bold">

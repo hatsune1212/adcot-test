@@ -3,29 +3,25 @@
 import { useState } from "react";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import CategoryTabs from "../../../_components/CategoryTabs";
-import BottomNav from "../../../_components/BottomNav";
-import Link from "next/link";
 import { Heart, MapPin } from "lucide-react";
-
-const categories = ["ヘア", "ネイル", "まつ毛", "リラク", "エステ"];
+import { MOCK_SHOPS } from "../../../_components/mockShops";
+import { CATEGORY_TABS, CategoryKey } from "../../../_components/categories";
 
 export default function SalonDetailPage() {
   const router = useRouter();
-  const { id } = useParams<{ id: string }>();
-  const pathname = usePathname();
-  const params = useParams();
-  const [selectedCategory, setSelectedCategory] = useState(categories[0]);
   const [isFavorite, setIsFavorite] = useState(false);
-  const images = ["サロン画像1", "サロン画像2", "サロン画像3"];
-  const [tab, setTab] = useState<"info" | "menu">("info");
-  const menuId = params.id as string;
+  const { id } = useParams<{ id: string }>();
+  const shop = MOCK_SHOPS.find((s) => s.id === Number(id)) ?? MOCK_SHOPS[0];
+  const [selectedCategory, setSelectedCategory] = useState<CategoryKey>(
+    shop.category[0],
+  );
 
   return (
     <div className="page-root">
       <div className="page-inner">
         <div className="page-content">
           <CategoryTabs
-            categories={categories}
+            categories={CATEGORY_TABS}
             selected={selectedCategory}
             onSelect={setSelectedCategory}
           />
@@ -40,9 +36,7 @@ export default function SalonDetailPage() {
 
           <section className="card mt-1">
             <div className="header-row">
-              <h2 className="text-m-medium">
-                サロン名サロン名サロン名サロン名サロン名サロン名サロン名サロン名サロン名サロン名サロン名サロン名サロン名サロン名サロン名サロン名
-              </h2>
+              <h2 className="text-m-medium">{shop.salonName}</h2>
               <button
                 type="button"
                 aria-label="お気に入り"
@@ -68,7 +62,7 @@ export default function SalonDetailPage() {
               <div className="mainImage">サロン画像</div>
 
               <div className="thumbnailGrid">
-                {images.map((img, index) => (
+                {shop.picture.map((img, index) => (
                   <div key={index} className="thumbnail">
                     {img}
                   </div>
@@ -77,7 +71,7 @@ export default function SalonDetailPage() {
             </div>
 
             <p className="text-s-medium leading-relaxed py-2">
-              サロン紹介本文サロン紹介本文サロン紹介本文サロン紹介本文サロン紹介本文サロン紹介本文サロン紹介本文サロン紹介本文サロン紹介本文サロン紹介本文サロン紹介本文サロン紹介本文サロン紹介本文サロン紹介本文サロン紹介本文サロン紹介本文サロン紹介本文サロン紹介本文サロン紹介本文サロン紹介本文サロン紹介本文サロン紹介本文サロン紹介本文サロン紹介本文
+              {shop.description}
             </p>
           </section>
 
@@ -90,11 +84,10 @@ export default function SalonDetailPage() {
             <section className="card">
               <div className="flex flex-col gap-4 text-m-medium">
                 <div className="grid grid-cols-[auto_64px_1fr_auto] gap-x-3">
-                  <span className="icon-square mt-[4px]" />
+                  <span className="icon-square mt-1" />
                   <div className="font-medium">住所</div>
                   <div>
-                    <div>〒999-9999 東京都 渋谷区 道玄坂</div>
-                    <div className="mt-1">住所住所住所住所</div>
+                    <div>{shop.postCode} {shop.prefecture} {shop.address}</div>
                   </div>
                   <div className="flex items-start">
                     <button className="button-secondary text-[9px] flex items-center gap-1">
@@ -105,42 +98,41 @@ export default function SalonDetailPage() {
                 </div>
 
                 <div className="grid grid-cols-[auto_64px_1fr] gap-x-3">
-                  <span className="icon-square mt-[4px]" />
+                  <span className="icon-square mt-1" />
                   <div className="font-medium">TEL</div>
-                  <div>0312345678</div>
+                  <div>{shop.tel}</div>
                 </div>
 
                 <div className="grid grid-cols-[auto_64px_1fr] gap-x-3">
-                  <span className="icon-square mt-[4px]" />
+                  <span className="icon-square mt-1" />
                   <div className="font-medium">最寄駅</div>
-                  <div>渋谷駅 徒歩5分 / 神仙駅 徒歩10分</div>
+                  <div>{shop.nearestStation} {shop.distance}</div>
                 </div>
 
                 <div className="grid grid-cols-[auto_64px_1fr] gap-x-3">
-                  <span className="icon-square mt-[4px]" />
+                  <span className="icon-square mt-1" />
                   <div className="font-medium">営業時間</div>
                   <div>
-                    <div>平日 10:00 〜 20:00</div>
-                    <div className="mt-1">土日祝日 10:00 〜 19:00</div>
+                    <div>{shop.businessHours}</div>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-[auto_64px_1fr] gap-x-3">
-                  <span className="icon-square mt-[4px]" />
+                  <span className="icon-square mt-1" />
                   <div className="font-medium">定休日</div>
-                  <div>水曜日</div>
+                  <div>{shop.holiday}</div>
                 </div>
 
                 <div className="grid grid-cols-[auto_64px_1fr] gap-x-3">
-                  <span className="icon-square mt-[4px]" />
+                  <span className="icon-square mt-1" />
                   <div className="font-medium">支払い</div>
-                  <div>現金 / PayPay / QuicPay / カード（Master、VISA）</div>
+                  <div>{shop.payment}</div>
                 </div>
 
                 <div className="grid grid-cols-[auto_64px_1fr] gap-x-3">
-                  <span className="icon-square mt-[4px]" />
+                  <span className="icon-square mt-1" />
                   <div className="font-medium">設備</div>
-                  <div>駐車場4台 / 保育スペースあり</div>
+                  <div>{shop.equipment}</div>
                 </div>
               </div>
             </section>

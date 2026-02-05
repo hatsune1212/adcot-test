@@ -188,17 +188,7 @@ export default function ReservationCalendar({
 `}
                       onClick={() => {
                         if (isPastDay || isTooEarly || isTel) return;
-
-                        // すでに選択されている → 解除
-                        if (isSelected) {
-                          onSelect?.(null);
-                          return;
-                        }
-
-                        // 未選択 → 選択
-                        if (!isDisabledBySelection) {
-                          onSelect?.(slotDate);
-                        }
+                        onSelect?.(slotDate);
                       }}
                     >
                       {isPastDay ? null : isTooEarly ? (

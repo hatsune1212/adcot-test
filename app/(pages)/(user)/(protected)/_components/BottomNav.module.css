@@ -2,7 +2,8 @@
   position: sticky;
   bottom: 0;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 125px));
+  justify-content: center;
   background: #ffffff;
   border-top: 1px solid #e5e7eb;
   padding: 6px 0 4px;
@@ -15,14 +16,19 @@
   align-items: center;
   gap: 4px;
   font-size: 11px;
-  color: #9ca3af;
   text-decoration: none;
   line-height: 1.1;
+  color: #9ca3af;
 }
 
 .navItemActive {
   color: #111827;
   font-weight: 600;
+}
+
+.navItemInactive {
+  color: #9ca3af;
+  font-weight: 400;
 }
 
 .navIcon {

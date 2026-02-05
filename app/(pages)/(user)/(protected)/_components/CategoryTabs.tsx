@@ -1,12 +1,17 @@
 import styles from "./CategoryTabs.module.css";
+import { CategoryKey } from "./categories";
 
 type Props = {
-  selected: string;
-  categories: string[];
-  onSelect: (value: string) => void;
+  selected: CategoryKey;
+  categories: readonly CategoryKey[];
+  onSelect: (value: CategoryKey) => void;
 };
 
-export default function CategoryTabs({ selected, categories, onSelect }: Props) {
+export default function CategoryTabs({
+  selected,
+  categories,
+  onSelect,
+}: Props) {
   return (
     <section className={styles.categorySection}>
       <div className={styles.categoryTabs}>
@@ -14,7 +19,9 @@ export default function CategoryTabs({ selected, categories, onSelect }: Props) 
           <button
             key={category}
             type="button"
-            className={`${styles.tab} ${selected === category ? styles.tabActive : ""}`}
+            className={`${styles.tab} ${
+              selected === category ? styles.tabActive : ""
+            }`}
             onClick={() => onSelect(category)}
           >
             {category}
@@ -24,5 +31,3 @@ export default function CategoryTabs({ selected, categories, onSelect }: Props) 
     </section>
   );
 }
-
-

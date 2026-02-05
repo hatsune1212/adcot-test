@@ -5,23 +5,11 @@ import BottomNav from "../_components/BottomNav";
 import CategoryTabs from "../_components/CategoryTabs";
 import { useRouter } from "next/navigation";
 import { Calendar } from "lucide-react";
-
-type MenuKey = string;
-
-const categories = ["ヘア", "ネイル", "まつ毛", "リラク", "エステ"];
-
-const menuItems: MenuKey[] = [
-  "カット",
-  "カラー",
-  "パーマ",
-  "縮毛矯正",
-  "エクステ",
-  "トリートメント",
-  "ヘッドスパ",
-  "ヘアセット",
-  "着付け",
-  "その他",
-];
+import {
+  CATEGORY_TABS,
+  CATEGORY_MENUS,
+  CategoryKey,
+} from "../_components/categories";
 
 const dateOptions = [
   { key: "today", label: "今日", offset: 0 },
@@ -34,12 +22,11 @@ type DateKey = (typeof dateOptions)[number]["key"];
 
 export default function SalonPage() {
   const router = useRouter();
-  const [selectedCategory, setSelectedCategory] = useState<string>(
-    categories[0],
-  );
+  const [selectedCategory, setSelectedCategory] = useState<CategoryKey>("ヘア");
+  const menuItems = CATEGORY_MENUS[selectedCategory];
   const [salonName, setSalonName] = useState("");
   const [station, setStation] = useState("");
-  const [selectedDateKey, setSelectedDateKey] = useState<DateKey>("today");
+  const [selectedDateKey, setSelectedDateKey] = useState<DateKey | null>(null);
   const [customDate, setCustomDate] = useState("");
   const [selectedMenus, setSelectedMenus] = useState<string[]>([]);
   const [isDateModalOpen, setIsDateModalOpen] = useState(false);
@@ -87,13 +74,12 @@ export default function SalonPage() {
 
   //日付選択モーダル
   const handleDateSelect = (key: DateKey) => {
-    if (key === "custom") {
-      openDateModal();
-      return;
-    }
     setSelectedDateKey(key);
-    setCustomDate("");
+    if (key !== "custom") {
+      setCustomDate("");
+    }
   };
+
   const handleCustomDatePick = (date: Date) => {
     const formatter = new Intl.DateTimeFormat("ja-JP", {
       month: "numeric",
@@ -128,7 +114,7 @@ export default function SalonPage() {
     setIsDateModalOpen(true);
   };
   //表示可能な最小／最大月を定義
-  const MIN_MONTH = new Date(today.getFullYear(), today.getMonth() - 2, 1);
+  const MIN_MONTH = new Date(today.getFullYear(), today.getMonth(), 1);
   const MAX_MONTH = new Date(today.getFullYear(), today.getMonth() + 2, 1);
   const canGoPrevMonth = useMemo(() => {
     const prev = new Date(
@@ -160,25 +146,26 @@ export default function SalonPage() {
     setSalonName("");
     setStation("");
     setSelectedMenus([]);
-    setSelectedCategory(categories[0]);
-    setSelectedDateKey("today");
+    setSelectedCategory("ヘア");
+    setSelectedDateKey(null);
     setCustomDate("");
   };
 
   const handleSearch = () => {
-    const payload = {
+    const params = new URLSearchParams({
       category: selectedCategory,
       salonName,
       station,
-      dateKey: selectedDateKey,
-      dateDisplay:
+      date:
         selectedDateKey === "custom"
-          ? customDate || ""
-          : dateMap[selectedDateKey].value,
-      menus: selectedMenus,
-    };
-    console.log("search payload", payload);
-    router.push("/salon/search_result");
+          ? customDate
+          : selectedDateKey
+            ? dateMap[selectedDateKey].value
+            : "",
+      menus: selectedMenus.join(","),
+    });
+
+    router.push(`/salon/search_result?${params.toString()}`);
   };
 
   return (
@@ -186,12 +173,12 @@ export default function SalonPage() {
       <div className="page-inner">
         <div className="page-content">
           <CategoryTabs
-            categories={categories}
+            categories={CATEGORY_TABS}
             selected={selectedCategory}
             onSelect={setSelectedCategory}
           />
 
-          <section className="card">
+          <section className="card space-y-3">
             <div className="field">
               <label className="text-m-bold" htmlFor="salonName">
                 フリーワード検索
@@ -220,10 +207,18 @@ export default function SalonPage() {
                       key={option.key}
                       type="button"
                       className={[
-                        isActive ? "button-primary" : "button-secondary",
+                        "button-secondary",
+                        selectedDateKey === option.key && "button-selected",
                         "flex flex-col gap-1 px-1.5 py-2.5",
-                      ].join(" ")}
-                      onClick={() => handleDateSelect(option.key)}
+                      ]
+                        .filter(Boolean)
+                        .join(" ")}
+                      onClick={() => {
+                        handleDateSelect(option.key);
+                        if (option.key === "custom") {
+                          openDateModal();
+                        }
+                      }}
                     >
                       <span className="text-m-bold">
                         {option.key === "custom"
@@ -263,9 +258,12 @@ export default function SalonPage() {
                     <button
                       key={menu}
                       type="button"
-                      className={
-                        isSelected ? "button-primary" : "button-secondary"
-                      }
+                      className={[
+                        "button-secondary",
+                        selectedMenus.includes(menu) && "button-selected",
+                      ]
+                        .filter(Boolean)
+                        .join(" ")}
                       onClick={() => handleMenuToggle(menu)}
                     >
                       {menu}

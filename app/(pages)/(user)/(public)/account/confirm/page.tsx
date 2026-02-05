@@ -40,11 +40,9 @@ export default function CreateAccountConfirmPage() {
   return (
     <div className="page-root">
       <div className="page-inner">
-        <div className="page-content gap-4">
-          <div className="flex flex-col gap-1.5">
-            <h1 className="text-m-bold">会員情報の確認</h1>
-            <div className="section-divider--tight" />
-          </div>
+        <div className="page-content">
+          <h1 className="text-m-bold">会員情報の確認</h1>
+          <div className="section-divider--tight" />
 
           <div
             className="border border-gray-300 rounded-md bg-gray-200
@@ -56,7 +54,7 @@ export default function CreateAccountConfirmPage() {
           <div className="card text-center gap-2">
             <button
               type="button"
-              className="button-primary w-full"
+              className="button-secondary w-full"
               onClick={handleSendCode}
             >
               認証コードを送信
@@ -68,13 +66,13 @@ export default function CreateAccountConfirmPage() {
             </p>
           </div>
 
-          <div className="card gap-4">
-            <div>
+          <div className="card space-y-2">
+            <div className="field">
               <p className="text-m-bold">メールアドレス / ログインID</p>
               <p className="text-m-medium px-4">{email}</p>
             </div>
 
-            <div>
+            <div className="field">
               <p className="text-m-bold">パスワード</p>
               <p className="text-m-medium px-4">***************</p>
               <p className="text-s-medium text-gray-500">
@@ -82,7 +80,7 @@ export default function CreateAccountConfirmPage() {
               </p>
             </div>
 
-            <div>
+            <div className="field">
               <p className="text-m-bold">お名前</p>
               <p className="text-m-medium px-4">
                 {lastName} {firstName}
@@ -92,19 +90,19 @@ export default function CreateAccountConfirmPage() {
               </p>
             </div>
 
-            <div>
+            <div className="field">
               <p className="text-m-bold">生年月日</p>
               <p className="text-m-medium px-4">
                 {birthYear}年 {birthMonth}月 {birthDay}日
               </p>
             </div>
 
-            <div>
+            <div className="field">
               <p className="text-m-bold">性別</p>
               <p className="text-m-medium px-4">{gender}</p>
             </div>
 
-            <div>
+            <div className="field">
               <p className="text-m-bold">電話番号</p>
               <p className="text-m-medium px-4">{phone}</p>
             </div>
@@ -113,7 +111,7 @@ export default function CreateAccountConfirmPage() {
           <div className="card gap-2 text-center">
             <button
               type="button"
-              className="button-primary w-full"
+              className="button-secondary w-full"
               onClick={handleSendCode}
             >
               認証コードを送信
