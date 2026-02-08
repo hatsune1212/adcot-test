@@ -1,0 +1,17 @@
+# Ignore local dependencies (force fresh install)
+node_modules
+
+# Ignore Next.js build artifacts
+.next
+
+# Ignore git history
+.git
+
+# Ignore local env files
+.env
+.env.local
+.env.production
+.env.development
+
+# Ignore Mac system files
+.DS_Store

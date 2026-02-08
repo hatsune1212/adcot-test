@@ -20,13 +20,12 @@ RUN apt install -y vim
 
 FROM base as build
 
-COPY app/package.json app/package-lock.json ./
+COPY package.json package-lock.json ./
 RUN npm install --include=dev
 
-COPY app/ .
+COPY . .
 
-RUN npx prisma generate \
-  && npm run build
+RUN npm run build
 
 FROM node:22-bookworm-slim AS production
 ARG ENV=staging
@@ -40,9 +39,8 @@ RUN apt update \
 COPY --from=build /var/www/package.json /var/www/package-lock.json ./
 COPY --from=build /var/www/node_modules ./node_modules
 COPY --from=build /var/www/.next ./.next
-COPY --from=build /var/www/prisma ./prisma
+# COPY --from=build /var/www/prisma ./prisma
 COPY --from=build /var/www/public ./public
-COPY .env ./.env
 
 COPY docker-entrypoint.sh /var/www/
 RUN chmod +x /var/www/docker-entrypoint.sh
