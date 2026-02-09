@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import jwt, { JwtPayload, TokenExpiredError } from "jsonwebtoken";
-import { Role } from "@prisma/client";
+import { Prisma, Role } from "@prisma/client";
 import { cookies } from "next/headers";
 
 const ACCESS_TOKEN_SECRET = process.env.ACCESS_TOKEN_SECRET;

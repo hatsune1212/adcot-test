@@ -2,7 +2,8 @@
 
 import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
-import CommonToast from "@/components/common/toast/CommonToast";
+import CommonToast from "../../../../components/common/toast/CommonToast";
+import { reservations } from "@/actions/salon/action";
 
 const TABS = ["本日の予約", "先週の予約", "今週の予約", "来週の予約"] as const;
 type Tab = (typeof TABS)[number];
@@ -212,6 +213,14 @@ export default function ReservationListPage() {
 
     sessionStorage.removeItem("toast");
   }, []);
+
+  useEffect(() => {
+    const getData = async () => {
+      const response = await reservations();
+      console.log(response);
+    };
+    getData();
+  });
 
   return (
     <>
