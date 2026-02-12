@@ -1,4 +1,4 @@
-import { hashPassword } from "@/app/utils/Hash";
+import { hashPassword } from "@/utils/Hash";
 import { PrismaClient, Role } from "@prisma/client";
 
 export const seedAdminUsers = async () => {

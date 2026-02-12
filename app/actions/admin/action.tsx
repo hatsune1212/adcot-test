@@ -1,12 +1,12 @@
 "use server";
 
-import { PrismaClient, Role } from "@prisma/client";
 import { AdcotResponse } from "../Response";
-import { hashPassword } from "@/app/utils/Hash";
+import { hashPassword } from "@/utils/Hash";
 import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
 import bcrypt from "bcryptjs";
-import { authMiddleware, hasPermission } from "@/app/utils/authMiddleware";
+import { hasPermission } from "@/utils/authMiddleware";
+import { Prisma, PrismaClient, Role } from "@prisma/client";
 
 export const adminLogin = async (
   email: string,
