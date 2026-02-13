@@ -29,7 +29,7 @@ model Admin {
 model Shop {
   id                 Int        @id @default(autoincrement())
   public             Boolean    @default(false)
-  available           Boolean    @default(true)
+  available          Boolean    @default(true)
 
   email              String?    @db.VarChar(255)
   password           String?    @db.VarChar(255)
@@ -214,3 +214,45 @@ enum UserStatus {
   inactive
   banned
 }
+
+model ShopCalenderSetting {
+  id                 Int            @id @default(autoincrement())
+  shopId             Int            @map ("shop_id")
+  bussinessStartTime DateTime       @map ("bussiness_start_time")
+  bussinessEndTime   DateTime       @map ("bussiness_end_time")
+  lastAcceptTime     DateTime       @map ("last_accept_time")
+  regularHolidays    Json?          @map ("regular_holidays")
+  specialHolidays    Json?          @map ("special_holidays")
+  createdAt          DateTime       @default (now()) @map ("created_at")
+  updatedAt          DateTime       @default (now()) @map ("updated_at")
+}
+
+model MenuSet {
+  id                 Int            @id @default(autoincrement())
+  shopId             Int            @map ("shop_id")
+  mainMenuId         Int            @map ("main_menu_id") 
+  setMenuId          Int            @map ("set_menu_id")
+  price              Int   
+  transfer_price     Int            
+}
+
+enum ReservedStatus {
+  pending
+  confirmed
+  canceled
+  no_show
+  completed
+}
+
+model Reserved {
+  id             Int            @id @default(autoincrement())
+  menuSetId      Int            @map ("menu_set_id")
+  shopId         Int            @map ("shop_id")
+  reserveStartAt DateTime       @map ("reserve_start_at")
+  reserveEndAt   DateTime       @map ("reserve_end_at")
+  status         ReservedStatus 
+  price          Int            
+  createdAt      Date          @default(now())@map("created_at")
+}
+
+
