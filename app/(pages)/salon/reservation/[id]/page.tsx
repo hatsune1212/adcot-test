@@ -1,58 +1,86 @@
 "use client";
 
-import { useParams, useSearchParams, useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import {
+  getSalonReservationDetail,
+  type SalonReservationDetail,
+} from "@/actions/salon/action";
 
 type Status = "キャンセル" | "予約確定" | "来店済";
 
-const resolveStatus = (
-  r: {
-    startAt: Date | null;
-    durationMin: number;
-    canceled: boolean;
-  },
-  now: Date,
-): Status => {
-  if (r.canceled) return "キャンセル";
-  if (!r.startAt) return "予約確定";
+const resolveStatus = (reservation: SalonReservationDetail, now: Date): Status => {
+  if (reservation.status === "canceled" || reservation.status === "no_show") {
+    return "キャンセル";
+  }
 
-  const endAt = new Date(r.startAt);
-  endAt.setMinutes(endAt.getMinutes() + r.durationMin);
+  const endAt = new Date(reservation.endAt);
+  if (reservation.status === "completed" || now >= endAt) {
+    return "来店済";
+  }
 
-  if (now < endAt) return "予約確定";
-  return "来店済";
+  return "予約確定";
 };
 
 export default function ReservationDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const searchParams = useSearchParams();
   const router = useRouter();
-  const reservation = {
-    id,
-    type: searchParams.get("type") ?? "",
-    customerName: searchParams.get("customerName") ?? "",
-    menuName: searchParams.get("menuName") ?? "",
-    startAt: searchParams.get("startAt")
-      ? new Date(searchParams.get("startAt")!)
-      : null,
-    durationMin: Number(searchParams.get("durationMin") ?? 0),
-    canceled: searchParams.get("canceled") === "true",
-  };
-  const loginSalonId = "SALON_A";
+  const [reservation, setReservation] = useState<SalonReservationDetail | null>(
+    null,
+  );
+  const [loading, setLoading] = useState(true);
 
+  useEffect(() => {
+    const reservationId = Number(id);
+    if (!Number.isInteger(reservationId) || reservationId <= 0) {
+      setLoading(false);
+      return;
+    }
+
+    const getData = async () => {
+      setLoading(true);
+      const response = await getSalonReservationDetail(reservationId);
+      setLoading(false);
+
+      if (response.code !== 200 || !response.data) {
+        alert(response.message ?? "予約詳細の取得に失敗しました。");
+        return;
+      }
+
+      setReservation(response.data);
+    };
+
+    getData();
+  }, [id]);
+
+  const status = useMemo(() => {
+    if (!reservation) return "予約確定" as Status;
+    return resolveStatus(reservation, new Date());
+  }, [reservation]);
+
+  const canCancel = status === "予約確定";
+
+  if (loading) {
+    return <div className="page-content">読み込み中...</div>;
+  }
+
+  if (!reservation) {
+    return (
+      <div className="page-content gap-4">
+        <div className="card">予約情報が見つかりません。</div>
+        <div className="flex justify-end">
+          <button className="button-secondary px-4" onClick={() => router.back()}>
+            閉じる
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const startAt = new Date(reservation.startAt);
+  const endAt = new Date(reservation.endAt);
   const isMainForLoginSalon = reservation.type === "メイン予約";
   const isSetForLoginSalon = reservation.type === "セット予約";
-  const reservationTypeLabel = isMainForLoginSalon
-    ? "メイン予約"
-    : isSetForLoginSalon
-      ? "セット予約"
-      : null;
-
-  const status = resolveStatus(reservation, new Date());
-
-  const canCancel =
-    status === "予約確定" &&
-    !reservation.canceled &&
-    (isMainForLoginSalon || isSetForLoginSalon);
 
   return (
     <div className="page-content gap-4">
@@ -62,11 +90,9 @@ export default function ReservationDetailPage() {
           <h2 className="list-title">予約詳細</h2>
         </div>
 
-        {reservationTypeLabel && (
-          <div className="tag text-[11px] rounded-md border border-gray-300 bg-white px-5 py-2">
-            {reservationTypeLabel}
-          </div>
-        )}
+        <div className="tag text-[11px] rounded-md border border-gray-300 bg-white px-5 py-2">
+          {reservation.type}
+        </div>
       </div>
 
       <div className="card">
@@ -79,29 +105,22 @@ export default function ReservationDetailPage() {
           <div className="pl-10">
             <div className="definition-list gap-3">
               <Row label="ステータス">
-                <span className="text-red-500 font-medium">予約時間前</span>
+                <span className="text-red-500 font-medium">{status}</span>
               </Row>
-              <Row label="予約ID">{id}</Row>
+              <Row label="予約ID">{reservation.id}</Row>
               <Row label="顧客名">{reservation.customerName}</Row>
-              <Row label="電話番号">08012345678</Row>
+              <Row label="電話番号">{reservation.customerTel ?? "—"}</Row>
               <Row label="予約日時">
-                {reservation.startAt && (
-                  <>
-                    {reservation.startAt.toLocaleDateString("ja-JP")}{" "}
-                    {reservation.startAt.toLocaleTimeString("ja-JP", {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                    {" ～ "}
-                    {new Date(
-                      reservation.startAt.getTime() +
-                        reservation.durationMin * 60 * 1000,
-                    ).toLocaleTimeString("ja-JP", {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </>
-                )}
+                {startAt.toLocaleDateString("ja-JP")} {" "}
+                {startAt.toLocaleTimeString("ja-JP", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+                {" ～ "}
+                {endAt.toLocaleTimeString("ja-JP", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
               </Row>
             </div>
           </div>
@@ -119,26 +138,25 @@ export default function ReservationDetailPage() {
 
             {isMainForLoginSalon && canCancel && (
               <div className="tag text-[11px] text-red-600 border border-red-300 bg-red-50 px-3 py-1">
-                {" "}
-                注文キャンセル{" "}
+                注文キャンセル
               </div>
             )}
           </div>
           <div className="pl-10">
             <div className="definition-list gap-3">
-              <Row label="サロン名">サロン名</Row>
-              <Row label="住所">
-                東京都渋谷区道玄坂1-1-1 マークシティ17F
-                <br />
-                <span className="text-s-medium text-gray-500">
-                  渋谷駅 徒歩15分 / 明治神宮前駅 徒歩10分
-                </span>
+              <Row label="サロン名">{reservation.mainMenu.salonName}</Row>
+              <Row label="住所">{reservation.mainMenu.address}</Row>
+              <Row label="予約メニュー">{reservation.mainMenu.menuName}</Row>
+              <Row label="施術時間目安">
+                {reservation.mainMenu.durationMin != null
+                  ? `${reservation.mainMenu.durationMin}分`
+                  : "—"}
               </Row>
-              <Row label="予約メニュー">
-                {isMainForLoginSalon ? reservation.menuName : "—"}
+              <Row label="メニュー金額">
+                {reservation.mainMenu.price != null
+                  ? `¥${reservation.mainMenu.price.toLocaleString("ja-JP")}`
+                  : "—"}
               </Row>
-              <Row label="施術時間目安">90分</Row>
-              <Row label="メニュー金額">¥4,500</Row>
             </div>
           </div>
         </section>
@@ -155,29 +173,26 @@ export default function ReservationDetailPage() {
 
             {isSetForLoginSalon && canCancel && (
               <div className="tag text-[11px] text-red-600 border border-red-300 bg-red-50 px-3 py-1">
-                {" "}
-                注文キャンセル{" "}
+                注文キャンセル
               </div>
             )}
           </div>
 
           <div className="pl-10">
             <div className="definition-list gap-3">
-              <Row label="サロン名">サロン名サロン名</Row>
-
-              <Row label="住所">
-                東京都渋谷区道玄坂1-1-1 マークシティ17F
-                <br />
-                <span className="text-s-medium text-gray-500">
-                  渋谷駅 徒歩15分 / 明治神宮前駅 徒歩10分
-                </span>
+              <Row label="サロン名">{reservation.setMenu.salonName}</Row>
+              <Row label="住所">{reservation.setMenu.address}</Row>
+              <Row label="セットメニュー">{reservation.setMenu.menuName}</Row>
+              <Row label="施術時間目安">
+                {reservation.setMenu.durationMin != null
+                  ? `${reservation.setMenu.durationMin}分`
+                  : "—"}
               </Row>
-
-              <Row label="セットメニュー">
-                {isSetForLoginSalon ? reservation.menuName : "—"}
+              <Row label="メニュー金額">
+                {reservation.setMenu.price != null
+                  ? `¥${reservation.setMenu.price.toLocaleString("ja-JP")}`
+                  : "—"}
               </Row>
-              <Row label="施術時間目安">90分</Row>
-              <Row label="メニュー金額">¥4,500</Row>
             </div>
           </div>
         </section>
