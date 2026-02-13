@@ -56,6 +56,9 @@ model Shop {
   createdByAdminId   Int?       @map("created_by_admin_id")
   adminMemo          String?    @db.VarChar(255) @map("admin_memo")
   menus              Menu[]
+  calendarSettings   ShopCalenderSetting[]
+  menuSets           MenuSet[]
+  reserveds          Reserved[]
 
   @@map("shop")
 }
@@ -76,7 +79,9 @@ model Menu {
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
-  shop        Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  shop              Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  mainMenuInSets    MenuSet[] @relation("MainMenuInSet")
+  setMenuInSets     MenuSet[] @relation("SetMenuInSet")
 
   @@map("menu")
 }
@@ -163,6 +168,7 @@ model User {
   status         UserStatus   @default(active)
 
   authorizationCodes AuthorizationCode[]
+  reserveds          Reserved[]
 
   @@map("user")
 }
@@ -216,24 +222,35 @@ enum UserStatus {
 }
 
 model ShopCalenderSetting {
-  id                 Int            @id @default(autoincrement())
-  shopId             Int            @map ("shop_id")
-  bussinessStartTime DateTime       @map ("bussiness_start_time")
-  bussinessEndTime   DateTime       @map ("bussiness_end_time")
-  lastAcceptTime     DateTime       @map ("last_accept_time")
-  regularHolidays    Json?          @map ("regular_holidays")
-  specialHolidays    Json?          @map ("special_holidays")
-  createdAt          DateTime       @default (now()) @map ("created_at")
-  updatedAt          DateTime       @default (now()) @map ("updated_at")
+  id                 Int       @id @default(autoincrement())
+  shopId             Int       @map("shop_id")
+  bussinessStartTime DateTime  @map("bussiness_start_time")
+  bussinessEndTime   DateTime  @map("bussiness_end_time")
+  lastAcceptTime     DateTime  @map("last_accept_time")
+  regularHolidays    Json?     @map("regular_holidays")
+  specialHolidays    Json?     @map("special_holidays")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @default(now()) @map("updated_at")
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@map("shop_calendar_setting")
 }
 
 model MenuSet {
-  id                 Int            @id @default(autoincrement())
-  shopId             Int            @map ("shop_id")
-  mainMenuId         Int            @map ("main_menu_id") 
-  setMenuId          Int            @map ("set_menu_id")
-  price              Int   
-  transfer_price     Int            
+  id             Int       @id @default(autoincrement())
+  shopId         Int       @map("shop_id")
+  mainMenuId     Int       @map("main_menu_id")
+  setMenuId      Int       @map("set_menu_id")
+  price          Int
+  transferPrice  Int       @map("transfer_price")
+
+  shop      Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  mainMenu  Menu   @relation("MainMenuInSet", fields: [mainMenuId], references: [id])
+  setMenu   Menu   @relation("SetMenuInSet", fields: [setMenuId], references: [id])
+  reserveds Reserved[]
+
+  @@map("menu_set")
 }
 
 enum ReservedStatus {
@@ -246,13 +263,20 @@ enum ReservedStatus {
 
 model Reserved {
   id             Int            @id @default(autoincrement())
-  menuSetId      Int            @map ("menu_set_id")
-  shopId         Int            @map ("shop_id")
-  reserveStartAt DateTime       @map ("reserve_start_at")
-  reserveEndAt   DateTime       @map ("reserve_end_at")
-  status         ReservedStatus 
-  price          Int            
-  createdAt      Date          @default(now())@map("created_at")
+  menuSetId      Int            @map("menu_set_id")
+  userId         Int            @map("user_id")
+  shopId         Int            @map("shop_id")
+  reserveStartAt DateTime       @map("reserve_start_at")
+  reserveEndAt   DateTime       @map("reserve_end_at")
+  status         ReservedStatus
+  price          Int
+  createdAt      DateTime       @default(now()) @map("created_at")
+
+  menuSet MenuSet @relation(fields: [menuSetId], references: [id])
+  user    User    @relation(fields: [userId], references: [id])
+  shop    Shop    @relation(fields: [shopId], references: [id])
+
+  @@map("reserved")
 }
 
 
