@@ -1,25 +1,15 @@
 "use client";
 
-import { useMemo, useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { reservations } from "@/actions/admin/action";
+import type { ReservationListItem } from "@/types/reservation";
 import CommonToast from "../../../components/common/toast/CommonToast";
 
 const TABS = ["本日の予約", "先週の予約", "今週の予約", "来週の予約"] as const;
 type Tab = (typeof TABS)[number];
 
 type Status = "キャンセル" | "予約確定" | "来店済";
-
-type Reservation = {
-  id: string;
-  type: string;
-  salonName: string;
-  customerName: string;
-  menuName: string;
-  startAt: Date;
-  durationMin: number;
-  canceled: boolean;
-};
 
 const PAGE_SIZE = 30;
 
@@ -42,88 +32,47 @@ const addDays = (d: Date, n: number) => {
 };
 
 const getWeekRange = (base: Date, offset: -1 | 0 | 1) => {
-  const day = base.getDay(); // 0(日)〜6(土)
-  const mondayDiff = (day + 6) % 7; // 月曜基準
+  const day = base.getDay();
+  const mondayDiff = (day + 6) % 7;
   const monday = addDays(startOfDay(base), -mondayDiff + offset * 7);
   const sunday = addDays(monday, 6);
   return { from: monday, to: addDays(sunday, 1) };
 };
 
-const resolveStatus = (r: Reservation, now: Date): Status => {
+function resolveStatus(r: ReservationListItem, now: Date): Status {
   if (r.canceled) return "キャンセル";
-  const endAt = new Date(r.startAt);
-  endAt.setMinutes(endAt.getMinutes() + r.durationMin);
-  if (now < endAt) return "予約確定";
+  if (now < r.endAt) return "予約確定";
   return "来店済";
-};
+}
 
-const today = new Date();
-
-const setTimeWithMinute = (base: Date, hour: number, minute: number) => {
-  const d = new Date(base);
-  d.setHours(hour, minute, 0, 0);
-  return d;
-};
-
-const makeFixedReservations = (
-  baseDate: Date,
-  baseIndex: number,
-): Reservation[] => {
-  const types: Reservation["type"][] = [
-    "メイン予約",
-    "メイン予約",
-    "メイン予約",
-    "セット予約",
-    "セット予約",
-  ];
-  const timePatterns = [
-    { hour: 10, minute: 0 }, // 10:00
-    { hour: 11, minute: 30 }, // 11:30
-    { hour: 13, minute: 0 }, // 13:00
-    { hour: 15, minute: 0 }, // 15:00
-    { hour: 17, minute: 30 }, // 17:30
-  ];
-
-  return Array.from({ length: 5 }).map((_, i) => ({
-    id: `R${String(baseIndex + i + 1).padStart(6, "0")}`,
-    type: types[i],
-    salonName: "銀座本店",
-    customerName: ["山田花子", "佐藤太郎", "鈴木一郎", "高橋美咲", "田中健二"][
-      i
-    ],
-    menuName: [
-      "カット＋カラー＋トリートメント",
-      "メンズカット＋眉カット",
-      "パーマ＋カット（ロング）",
-      "ヘッドスパ＋トリートメント（30分）",
-      "縮毛矯正＋カット＋トリートメント（フル）",
-    ][i],
-    startAt: setTimeWithMinute(
-      baseDate,
-      timePatterns[i].hour,
-      timePatterns[i].minute,
-    ),
-    durationMin: [60, 90, 120, 45, 180][i],
-    canceled: i === 4,
-  }));
-};
-const todayBase = startOfDay(today);
-const lastWeekBase = addDays(getWeekRange(today, -1).from, 1); // 火曜
-const thisWeekBase = addDays(getWeekRange(today, 0).from, 2); // 水曜
-const nextWeekBase = addDays(getWeekRange(today, 1).from, 4); // 金曜
-
-const ALL_RESERVATIONS: Reservation[] = [
-  ...makeFixedReservations(todayBase, 0),
-  ...makeFixedReservations(lastWeekBase, 5),
-  ...makeFixedReservations(thisWeekBase, 10),
-  ...makeFixedReservations(nextWeekBase, 15),
-];
+function getReserveRangeFromTab(tab: Tab, now: Date): { reserveFrom: string; reserveTo: string } {
+  if (tab === "本日の予約") {
+    const from = startOfDay(now);
+    const to = addDays(from, 1);
+    return { reserveFrom: from.toISOString(), reserveTo: to.toISOString() };
+  }
+  if (tab === "先週の予約") {
+    const { from, to } = getWeekRange(now, -1);
+    return { reserveFrom: from.toISOString(), reserveTo: to.toISOString() };
+  }
+  if (tab === "来週の予約") {
+    const { from, to } = getWeekRange(now, 1);
+    return { reserveFrom: from.toISOString(), reserveTo: to.toISOString() };
+  }
+  const { from, to } = getWeekRange(now, 0);
+  return { reserveFrom: from.toISOString(), reserveTo: to.toISOString() };
+}
 
 export default function ReservationListPage() {
   const [activeTab, setActiveTab] = useState<Tab>("本日の予約");
   const [searchOpen, setSearchOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [searched, setSearched] = useState(false);
+  const [list, setList] = useState<ReservationListItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const [filters, setFilters] = useState({
     id: "",
@@ -135,90 +84,66 @@ export default function ReservationListPage() {
   });
   const now = new Date();
 
-  const tabFiltered = useMemo(() => {
-    let range: { from: Date; to: Date };
-
-    if (activeTab === "本日の予約") {
-      const from = startOfDay(now);
-      const to = addDays(from, 1);
-      range = { from, to };
-    } else if (activeTab === "先週の予約") {
-      range = getWeekRange(now, -1);
-    } else if (activeTab === "来週の予約") {
-      range = getWeekRange(now, 1);
-    } else {
-      // 今週（デフォルト）
-      range = getWeekRange(now, 0);
-    }
-
-    return ALL_RESERVATIONS.filter(
-      (r) => r.startAt >= range.from && r.startAt < range.to,
-    );
-  }, [activeTab, now, ALL_RESERVATIONS]);
-
-  const baseList = filters.from || filters.to ? ALL_RESERVATIONS : tabFiltered;
-
-  const searchedFiltered = useMemo(() => {
-    if (!searched) return baseList;
-
-    return baseList.filter((r) => {
-      if (filters.id && !r.id.includes(filters.id)) return false;
-
-      if (
-        filters.customerName &&
-        !r.customerName.includes(filters.customerName)
-      )
-        return false;
-
-      if (filters.menuName && !r.menuName.includes(filters.menuName))
-        return false;
-
-      if (filters.salonName && !r.salonName?.includes(filters.salonName))
-        return false;
-
-      if (filters.from) {
-        const from = new Date(filters.from);
-        if (r.startAt < startOfDay(from)) return false;
-      }
-
+  const fetchReservations = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const base = getReserveRangeFromTab(activeTab, now);
+    const params: Parameters<typeof reservations>[0] = {
+      page,
+      pageSize: PAGE_SIZE,
+      ...base,
+    };
+    if (searched) {
+      if (filters.id) params.id = filters.id;
+      if (filters.salonName) params.salonName = filters.salonName;
+      if (filters.customerName) params.customerName = filters.customerName;
+      if (filters.menuName) params.menuName = filters.menuName;
+      if (filters.from) params.reserveFrom = new Date(filters.from).toISOString();
       if (filters.to) {
-        const to = addDays(new Date(filters.to), 1);
-        if (r.startAt >= to) return false;
+        const toEnd = addDays(new Date(filters.to), 1);
+        params.reserveTo = toEnd.toISOString();
       }
+    }
+    const response = await reservations(params);
+    setLoading(false);
+    if (response.code !== 200 || !response.data) {
+      setError(response.message ?? "予約一覧の取得に失敗しました。");
+      setList([]);
+      setTotal(0);
+      setTotalPages(1);
+      return;
+    }
+    setList(response.data.list);
+    setTotal(response.data.total);
+    setTotalPages(response.data.totalPages);
+  }, [activeTab, page, searched, filters.id, filters.salonName, filters.customerName, filters.menuName, filters.from, filters.to]);
 
-      return true;
-    });
-  }, [searched, tabFiltered, filters]);
+  useEffect(() => {
+    fetchReservations();
+  }, [fetchReservations]);
 
-  const pageData = useMemo(() => {
-    const start = (page - 1) * PAGE_SIZE;
-    return searchedFiltered.slice(start, start + PAGE_SIZE);
-  }, [searchedFiltered, page]);
   const handleCsvExport = () => {
-    const rows = pageData.map((r) => {
+    const rows = list.map((r) => {
       const status = resolveStatus(r, now);
       return {
-        予約ID: r.id,
+        予約ID: r.displayId,
         予約概要: r.type,
         メニュー名: r.menuName,
         顧客名: r.customerName,
-        予約日時: `${r.startAt.toLocaleDateString(
-          "ja-JP",
-        )} ${r.startAt.toLocaleTimeString("ja-JP", {
+        予約日時: `${r.startAt.toLocaleDateString("ja-JP")} ${r.startAt.toLocaleTimeString("ja-JP", {
           hour: "2-digit",
           minute: "2-digit",
         })}`,
         ステータス: status,
       };
     });
-
+    if (rows.length === 0) return;
     const csv =
       "\uFEFF" +
       [
         Object.keys(rows[0]).join(","),
         ...rows.map((r) => Object.values(r).join(",")),
       ].join("\n");
-
     const blob = new Blob([csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -245,20 +170,13 @@ export default function ReservationListPage() {
   useEffect(() => {
     const raw = sessionStorage.getItem("toast");
     if (!raw) return;
-
-    const { message } = JSON.parse(raw);
-    setToastMessage(message);
-
-    sessionStorage.removeItem("toast");
+    try {
+      const { message } = JSON.parse(raw);
+      setToastMessage(message);
+    } finally {
+      sessionStorage.removeItem("toast");
+    }
   }, []);
-
-  useEffect(() => {
-    const getData = async () => {
-      const response = await reservations();
-      console.log(response);
-    };
-    getData();
-  });
 
   return (
     <>
@@ -388,115 +306,115 @@ export default function ReservationListPage() {
             <div className="icon-square" />
             <h2 className="list-title">予約一覧</h2>
           </div>
-          <button className="square-button" onClick={handleCsvExport}>
+          <button
+            className="square-button"
+            onClick={handleCsvExport}
+            disabled={list.length === 0}
+          >
             CSV出力
           </button>
         </div>
 
-        <div className="card gap-0 overflow-y-auto">
-          <div
-            className="grid text-s-medium text-gray-500 pb-2 top-0 bg-white z-10 px-5"
-            style={{ gridTemplateColumns: "120px 3fr 1fr 240px 100px 80px" }}
-          >
-            <div>予約ID</div>
-            <div>予約概要</div>
-            <div>顧客名</div>
-            <div>予約日時</div>
-            <div>ステータス</div>
-            <div />
+        {error && (
+          <div className="card text-red-600 text-m-medium">{error}</div>
+        )}
+
+        {loading ? (
+          <div className="card text-gray-500 text-m-medium">
+            読み込み中…
           </div>
+        ) : (
+          <div className="card gap-0 overflow-y-auto">
+            <div
+              className="grid text-s-medium text-gray-500 pb-2 top-0 bg-white z-10 px-5"
+              style={{ gridTemplateColumns: "120px 3fr 1fr 240px 100px 80px" }}
+            >
+              <div>予約ID</div>
+              <div>予約概要</div>
+              <div>顧客名</div>
+              <div>予約日時</div>
+              <div>ステータス</div>
+              <div />
+            </div>
 
-          <div className="section-divider--tight" />
+            <div className="section-divider--tight" />
 
-          {pageData.map((r) => {
-            const status = resolveStatus(r, now);
-            return (
-              <div key={r.id}>
-                <div
-                  className="grid items-center py-2.5 px-5"
-                  style={{
-                    gridTemplateColumns: "120px 3fr 1fr 240px 100px 80px",
-                  }}
-                >
-                  <div className="text-m-medium">{r.id}</div>
-                  <div className="text-m-medium text-gray-500">{r.type}</div>
-                  <div className="text-m-medium">{r.customerName}</div>
+            {list.map((r) => {
+              const status = resolveStatus(r, now);
+              return (
+                <div key={r.id}>
+                  <div
+                    className="grid items-center py-2.5 px-5"
+                    style={{
+                      gridTemplateColumns: "120px 3fr 1fr 240px 100px 80px",
+                    }}
+                  >
+                    <div className="text-m-medium">{r.displayId}</div>
+                    <div className="text-m-medium text-gray-500">{r.type}</div>
+                    <div className="text-m-medium">{r.customerName}</div>
 
-                  <div className="flex gap-3 text-m-medium">
-                    <span>
-                      {new Date(r.startAt).toLocaleDateString("ja-JP")}
-                    </span>
-                    <span className="text-gray-500">
-                      {r.startAt.toLocaleTimeString("ja-JP", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                      〜
-                      {new Date(
-                        new Date(r.startAt).setMinutes(
-                          r.startAt.getMinutes() + r.durationMin,
-                        ),
-                      ).toLocaleTimeString("ja-JP", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </span>
+                    <div className="flex gap-3 text-m-medium">
+                      <span>
+                        {new Date(r.startAt).toLocaleDateString("ja-JP")}
+                      </span>
+                      <span className="text-gray-500">
+                        {r.startAt.toLocaleTimeString("ja-JP", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                        〜
+                        {r.endAt.toLocaleTimeString("ja-JP", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </span>
+                    </div>
+
+                    <div
+                      className={`text-m-medium status ${STATUS_CLASS[status]}`}
+                    >
+                      {status}
+                    </div>
+
+                    <Link href={`./reservation/${r.id}`}>
+                      <button className="button-secondary button-xs">
+                        詳細
+                      </button>
+                    </Link>
                   </div>
 
                   <div
-                    className={`text-m-medium status ${STATUS_CLASS[status]}`}
-                  >
-                    {status}
-                  </div>
-
-                  <Link
-                    href={{
-                      pathname: `./reservation/${r.id}`,
-                      query: {
-                        type: r.type,
-                        customerName: r.customerName,
-                        menuName: r.menuName,
-                        startAt: r.startAt.toISOString(),
-                        durationMin: String(r.durationMin),
-                        canceled: String(r.canceled),
-                      },
+                    className="grid pb-3"
+                    style={{
+                      gridTemplateColumns: "120px 3fr 1fr 240px 100px 80px",
                     }}
                   >
-                    <button className="button-secondary button-xs">
-                      詳細
-                    </button>{" "}
-                  </Link>
-                </div>
-
-                <div
-                  className="grid pb-3"
-                  style={{
-                    gridTemplateColumns: "120px 3fr 1fr 240px 100px 80px",
-                  }}
-                >
-                  <div />
-                  <div className="col-span-5 text-m-medium text-gray-800">
-                    {r.menuName}
+                    <div />
+                    <div className="col-span-5 text-m-medium text-gray-800">
+                      {r.menuName}
+                    </div>
                   </div>
+
+                  <div className="section-divider--normal" />
                 </div>
+              );
+            })}
+          </div>
+        )}
 
-                <div className="section-divider--normal" />
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="pagination">
-          {[1, 2, 3, 4].map((p) => (
-            <button
-              key={p}
-              onClick={() => setPage(p)}
-              className={`pagination-button ${page === p ? "is-active" : ""}`}
-            >
-              {p}
-            </button>
-          ))}
-        </div>
+        {!loading && totalPages > 1 && (
+          <div className="pagination">
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+              <button
+                key={p}
+                onClick={() => setPage(p)}
+                className={`pagination-button ${page === p ? "is-active" : ""}`}
+              >
+                {p}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </>
   );
