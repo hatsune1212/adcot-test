@@ -4,16 +4,49 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import CommonPWDone from "@/components/common/modal/CommonPWDone";
+import { resetSalonPassword } from "@/actions/salon/password";
 
 export default function PasswordSettingPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const type = searchParams.get("type") ?? "salon";
+  const token = searchParams.get("token") ?? "";
 
   const backToLogin = type === "admin" ? "/admin/login" : "/salon/login";
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [openDone, setOpenDone] = useState(false);
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const onSubmit = async () => {
+    if (!token) {
+      alert("再設定リンクが無効です。");
+      return;
+    }
+
+    if (!password || !confirm) {
+      alert("パスワードを入力してください。");
+      return;
+    }
+
+    if (password !== confirm) {
+      alert("パスワードが一致しません。");
+      return;
+    }
+
+    setLoading(true);
+    const response = await resetSalonPassword(token, password);
+    setLoading(false);
+
+    if (response.code === 200) {
+      setOpenDone(true);
+      return;
+    }
+
+    alert(response.message ?? "パスワード更新に失敗しました。");
+  };
 
   return (
     <div>
@@ -30,6 +63,8 @@ export default function PasswordSettingPage() {
               placeholder="8〜64桁の英字、数字、記号を含むパスワード"
               className="input h-11 w-full pr-12"
               autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
             />
             <button
               type="button"
@@ -49,6 +84,8 @@ export default function PasswordSettingPage() {
               placeholder="再入力してください"
               className="input h-11 w-full pr-12"
               autoComplete="new-password"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
             />
             <button
               type="button"
@@ -68,10 +105,8 @@ export default function PasswordSettingPage() {
         <div className="pt-0 flex justify-center">
           <button
             className="square-button px-12 py-2.5 text-[13px] font-medium"
-            onClick={() => {
-              // 本来は API 成功後
-              setOpenDone(true);
-            }}
+            disabled={loading}
+            onClick={onSubmit}
           >
             確定
           </button>
