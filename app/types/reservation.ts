@@ -51,5 +51,4 @@ export type ReservationSearchParams = {
   from?: string; // 予約日 from (YYYY-MM-DD)
   to?: string;   // 予約日 to (YYYY-MM-DD)
   page?: number;
-  pageSize?: number;
 };

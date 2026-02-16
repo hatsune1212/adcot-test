@@ -11,8 +11,6 @@ type Tab = (typeof TABS)[number];
 
 type Status = "キャンセル" | "予約確定" | "来店済";
 
-const PAGE_SIZE = 30;
-
 const STATUS_CLASS: Record<Status, string> = {
   キャンセル: "status-cancel",
   予約確定: "status-wait",
@@ -68,6 +66,7 @@ export default function ReservationListPage() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [searched, setSearched] = useState(false);
+  const [searchTrigger, setSearchTrigger] = useState(0);
   const [list, setList] = useState<ReservationListItem[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -90,7 +89,6 @@ export default function ReservationListPage() {
     const base = getReserveRangeFromTab(activeTab, now);
     const params: Parameters<typeof reservations>[0] = {
       page,
-      pageSize: PAGE_SIZE,
       ...base,
     };
     if (searched) {
@@ -98,10 +96,15 @@ export default function ReservationListPage() {
       if (filters.salonName) params.salonName = filters.salonName;
       if (filters.customerName) params.customerName = filters.customerName;
       if (filters.menuName) params.menuName = filters.menuName;
-      if (filters.from) params.reserveFrom = new Date(filters.from).toISOString();
+      if (filters.from) {
+        const tabFrom = new Date(base.reserveFrom);
+        const customFrom = startOfDay(new Date(filters.from));
+        params.reserveFrom = (tabFrom > customFrom ? tabFrom : customFrom).toISOString();
+      }
       if (filters.to) {
         const toEnd = addDays(new Date(filters.to), 1);
-        params.reserveTo = toEnd.toISOString();
+        const tabTo = new Date(base.reserveTo);
+        params.reserveTo = (tabTo < toEnd ? tabTo : toEnd).toISOString();
       }
     }
     const response = await reservations(params);
@@ -116,7 +119,7 @@ export default function ReservationListPage() {
     setList(response.data.list);
     setTotal(response.data.total);
     setTotalPages(response.data.totalPages);
-  }, [activeTab, page, searched, filters.id, filters.salonName, filters.customerName, filters.menuName, filters.from, filters.to]);
+  }, [activeTab, page, searched, searchTrigger]);
 
   useEffect(() => {
     fetchReservations();
@@ -289,6 +292,7 @@ export default function ReservationListPage() {
                   onClick={() => {
                     setSearched(true);
                     setPage(1);
+                    setSearchTrigger((t) => t + 1);
                   }}
                 >
                   検索
@@ -342,7 +346,7 @@ export default function ReservationListPage() {
             {list.map((r) => {
               const status = resolveStatus(r, now);
               return (
-                <div key={r.id}>
+                <div key={`${r.id}-${r.type}`}>
                   <div
                     className="grid items-center py-2.5 px-5"
                     style={{

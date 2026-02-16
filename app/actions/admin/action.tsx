@@ -97,30 +97,40 @@ function toDisplayId(id: number): string {
   return "R" + String(id).padStart(6, "0");
 }
 
+function toCustomerDisplayName(u: {
+  id: number;
+  familyName: string | null;
+  firstName: string | null;
+  email: string | null;
+}): string {
+  const name = `${u.familyName ?? ""}${u.firstName ?? ""}`.trim();
+  return name || u.email || `user-${u.id}`;
+}
+
 function reservedToListItem(
   r: {
     id: number;
     shopId: number;
-    menuSetId: number;
+    menuSetId: number | null;
     reserveStartAt: Date;
     reserveEndAt: Date;
     status: ReservedStatus;
     price: number;
   },
   shopName: string | null,
-  mainMenuTitle: string | null,
-  setMenuTitle: string | null,
+  customerName: string | null,
+  type: "メイン予約" | "セット予約",
+  menuName: string,
 ): ReservationListItem {
   const durationMin = Math.round(
     (r.reserveEndAt.getTime() - r.reserveStartAt.getTime()) / (60 * 1000),
   );
-  const menuName = [mainMenuTitle, setMenuTitle].filter(Boolean).join(" ＋ ") || "—";
   return {
     id: r.id,
     displayId: toDisplayId(r.id),
-    type: "セット予約",
+    type,
     salonName: shopName ?? "—",
-    customerName: "—",
+    customerName: customerName ?? "—",
     menuName,
     startAt: r.reserveStartAt,
     endAt: r.reserveEndAt,
@@ -144,7 +154,7 @@ export const reservations = async (
   const prisma = new PrismaClient();
   try {
     const page = params.page ?? 1;
-    const pageSize = params.pageSize ?? PAGE_SIZE_DEFAULT;
+    const pageSize = PAGE_SIZE_DEFAULT;
 
     const where: Prisma.ReservedWhereInput = {};
     const dateCond: { gte?: Date; lt?: Date } = {};
@@ -208,12 +218,18 @@ export const reservations = async (
     }
 
     const shopIds = [...new Set(list.map((r) => r.shopId))];
-    const menuSetIds = [...new Set(list.map((r) => r.menuSetId))];
-    const [shops, menuSets] = await Promise.all([
+    const menuSetIds = [...new Set(list.map((r) => r.menuSetId).filter((id): id is number => id != null))];
+    const userIds = [...new Set(list.map((r) => r.userId))];
+    const [shops, menuSets, users] = await Promise.all([
       prisma.shop.findMany({ where: { id: { in: shopIds } } }),
       prisma.menuSet.findMany({ where: { id: { in: menuSetIds } } }),
+      prisma.user.findMany({
+        where: { id: { in: userIds } },
+        select: { id: true, familyName: true, firstName: true, email: true },
+      }),
     ]);
     const shopMap = new Map(shops.map((s) => [s.id, s.name]));
+    const userMap = new Map(users.map((u) => [u.id, toCustomerDisplayName(u)]));
     const menuIdSet = new Set<number>();
     for (const ms of menuSets) {
       menuIdSet.add(ms.mainMenuId);
@@ -223,24 +239,72 @@ export const reservations = async (
       where: { id: { in: [...menuIdSet] } },
     });
     const menuMap = new Map(menus.map((m) => [m.id, m.title ?? null]));
+    const menuShopIdMap = new Map(menus.map((m) => [m.id, m.shopId]));
     const menuSetMap = new Map(
       menuSets.map((ms) => [
         ms.id,
         {
           mainTitle: menuMap.get(ms.mainMenuId) ?? null,
           setTitle: menuMap.get(ms.setMenuId) ?? null,
+          mainShopId: menuShopIdMap.get(ms.mainMenuId),
+          setShopId: menuShopIdMap.get(ms.setMenuId),
         },
       ]),
     );
 
-    const listMapped: ReservationListItem[] = list.map((r) => {
-      const ms = menuSetMap.get(r.menuSetId);
-      return reservedToListItem(
-        r,
-        shopMap.get(r.shopId) ?? null,
-        ms?.mainTitle ?? null,
-        ms?.setTitle ?? null,
-      );
+    const keyword = params.menuName?.trim() ?? "";
+
+    const listMapped: ReservationListItem[] = list.flatMap((r) => {
+      const shopName = shopMap.get(r.shopId) ?? null;
+      const customerName = userMap.get(r.userId) ?? null;
+      const ms = r.menuSetId != null ? menuSetMap.get(r.menuSetId) : undefined;
+      const mainTitle = ms?.mainTitle ?? null;
+      const setTitle = ms?.setTitle ?? null;
+
+      // ① メニュー名未指定のとき: これまで通りメイン＋セット両方を出す
+      if (keyword === "") {
+        if (r.menuSetId == null) {
+          return [reservedToListItem(r, shopName, customerName, "メイン予約", "—")];
+        }
+        const items: ReservationListItem[] = [];
+        if (mainTitle) {
+          items.push(
+            reservedToListItem(r, shopName, customerName, "メイン予約", mainTitle),
+          );
+        }
+        if (setTitle) {
+          items.push(
+            reservedToListItem(r, shopName, customerName, "セット予約", setTitle),
+          );
+        }
+        if (items.length === 0) {
+          items.push(
+            reservedToListItem(r, shopName, customerName, "メイン予約", "—"),
+          );
+        }
+        return items;
+      }
+
+      // ② メニュー名指定ありのとき: ヒットした側だけ行として返す
+      const items: ReservationListItem[] = [];
+
+      // メインメニュー名に keyword が含まれる場合だけメイン行を追加
+      if (mainTitle && mainTitle.includes(keyword)) {
+        items.push(
+          reservedToListItem(r, shopName, customerName, "メイン予約", mainTitle),
+        );
+      }
+
+      // セットメニュー名に keyword が含まれる場合だけセット行を追加
+      if (setTitle && setTitle.includes(keyword)) {
+        items.push(
+          reservedToListItem(r, shopName, customerName, "セット予約", setTitle),
+        );
+      }
+
+      // メイン・セットどちらもヒットしなければ、この予約からは行を出さない
+      // （= 検索したメニュー名に完全一致する行だけが残る）
+      return items;
     });
 
     const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -277,15 +341,25 @@ export const getReservationById = async (
     if (!r) {
       return { code: 404, data: null, message: "予約が見つかりません。" };
     }
-    const [shop, menuSet] = await Promise.all([
+    const [shop, menuSet, user] = await Promise.all([
       prisma.shop.findUnique({ where: { id: r.shopId } }),
-      prisma.menuSet.findUnique({ where: { id: r.menuSetId } }),
+      r.menuSetId != null
+        ? prisma.menuSet.findUnique({ where: { id: r.menuSetId } })
+        : Promise.resolve(null),
+      prisma.user.findUnique({
+        where: { id: r.userId },
+        select: { familyName: true, firstName: true, email: true, tel: true },
+      }),
     ]);
+    const customerName = user ? toCustomerDisplayName({ ...user, id: r.userId }) : "—";
     let mainMenuTitle: string | null = null;
     let setMenuTitle: string | null = null;
     let mainMenuTime: number | null = null;
     let setMenuTime: number | null = null;
+    let mainMenuShopId: number | undefined;
+    let setMenuShopId: number | undefined;
     if (menuSet) {
+      // セット予約: MenuSet からメイン／セット両方のメニューを取得
       const [mainMenu, setMenu] = await Promise.all([
         prisma.menu.findUnique({ where: { id: menuSet.mainMenuId } }),
         prisma.menu.findUnique({ where: { id: menuSet.setMenuId } }),
@@ -294,7 +368,18 @@ export const getReservationById = async (
       setMenuTitle = setMenu?.title ?? null;
       mainMenuTime = mainMenu?.time ?? null;
       setMenuTime = setMenu?.time ?? null;
+      mainMenuShopId = mainMenu?.shopId;
+      setMenuShopId = setMenu?.shopId;
+    } else if ((r as any).menuId != null) {
+      // メイン単品予約: Reserved.menuId からメインメニューのみ取得
+      const mainMenu = await prisma.menu.findUnique({
+        where: { id: (r as any).menuId as number },
+      });
+      mainMenuTitle = mainMenu?.title ?? null;
+      mainMenuTime = mainMenu?.time ?? null;
     }
+    const reservationType: "メイン予約" | "セット予約" =
+      r.menuSetId == null ? "メイン予約" : r.shopId === mainMenuShopId ? "メイン予約" : "セット予約";
     const durationMin = Math.round(
       (r.reserveEndAt.getTime() - r.reserveStartAt.getTime()) / (60 * 1000),
     );
@@ -302,11 +387,11 @@ export const getReservationById = async (
     const detail: ReservationDetail = {
       id: r.id,
       displayId: toDisplayId(r.id),
-      type: "セット予約",
+      type: reservationType,
       salonName: shop?.name ?? "—",
       shopAddress: shop?.address ?? null,
-      customerName: "—",
-      tel: null,
+      customerName,
+      tel: user?.tel ?? null,
       mainMenuName: mainMenuTitle,
       setMenuName: setMenuTitle,
       menuName,

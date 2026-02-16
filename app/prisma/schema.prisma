@@ -274,9 +274,9 @@ model Reserved {
   price          Int
   createdAt      DateTime       @default(now()) @map("created_at")
 
-  menuSet MenuSet @relation(fields: [menuSetId], references: [id])
-  user    User    @relation(fields: [userId], references: [id])
-  shop    Shop    @relation(fields: [shopId], references: [id])
+  menuSet MenuSet  @relation(fields: [menuSetId], references: [id])
+  user    User     @relation(fields: [userId], references: [id])
+  shop    Shop     @relation(fields: [shopId], references: [id])
 
   @@map("reserved")
 }
