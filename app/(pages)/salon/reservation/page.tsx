@@ -3,7 +3,8 @@
 import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
 import CommonToast from "../../../components/common/toast/CommonToast";
-import { reservations, type SalonReservationListItem } from "@/actions/salon/action";
+import { reservations } from "@/actions/salon/reservation";
+import type { SalonReservationListItem } from "@/actions/salon/types";
 
 const TABS = ["本日の予約", "先週の予約", "今週の予約", "来週の予約"] as const;
 type Tab = (typeof TABS)[number];

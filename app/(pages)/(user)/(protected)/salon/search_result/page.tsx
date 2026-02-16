@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import CategoryTabs from "../../_components/CategoryTabs";
 import Link from "next/link";
 import { Heart, MapPin } from "lucide-react";
-import { CATEGORY_TABS, CategoryKey } from "../../_components/categories";
+import { CATEGORY_TABS, CategoryKey } from "@/shared/categories";
 import { MOCK_MENUS } from "../../_components/mockMenus";
 import { MOCK_SHOPS } from "../../_components/mockShops";
 

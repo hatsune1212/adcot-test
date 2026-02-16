@@ -2,16 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { DUMMY_SET_MENUS } from "../_utils/menuStorage";
 import CommonToast from "@/components/common/toast/CommonToast";
+import { CATEGORY_MENUS } from "@/shared/categories";
 
 import {
-  MenuForm,
-  createEmptyMenu,
-  getMenuById,
-  saveMenu,
-  deleteMenu,
-} from "../_utils/menuStorage";
+  getSalonMenuDetail,
+  saveSalonMenu,
+  deleteSalonMenu,
+} from "@/actions/salon/menu";
 import CommonCloseConf from "@/components/common/modal/CommonCloseConf";
 import CommonDeleteConf from "@/components/common/modal/CommonDeleteConf";
 import CommonErrorModal from "@/components/common/modal/CommonErrorModal";
@@ -22,21 +20,66 @@ type MenuImage = {
   url: string;
 };
 
+type MenuForm = {
+  id?: number;
+  isPublic: boolean;
+  name: string;
+  price: string;
+  duration: string;
+  description: string;
+  notice: string;
+  tags: string[];
+  setMenus: {
+    id: number;
+    salonName: string;
+    menuName: string;
+    price: number | null;
+  }[];
+};
+
+const createEmptyMenu = (): MenuForm => ({
+  id: undefined,
+  isPublic: true,
+  name: "",
+  tags: [],
+  price: "",
+  duration: "",
+  description: "",
+  notice: "",
+  setMenus: [],
+});
+
+const parsePrice = (value: string) => {
+  const normalized = value.replace(/,/g, "").trim();
+  if (!normalized) return null;
+  const num = Number(normalized);
+  return Number.isFinite(num) ? num : null;
+};
+
+const parseDurationMin = (value: string) => {
+  const match = value.match(/\d+/);
+  if (!match) return null;
+  const num = Number(match[0]);
+  return Number.isFinite(num) ? num : null;
+};
+
+const sanitizeNumberInput = (value: string) => value.replace(/[^\d]/g, "");
+
 export default function MenuRegisterPage() {
   const router = useRouter();
   const params = useSearchParams();
 
-  const menuId = params.get("id");
-  const isEdit = Boolean(menuId);
+  const menuIdParam = params.get("id");
+  const menuId = menuIdParam ? Number(menuIdParam) : null;
+  const isEdit = Number.isInteger(menuId) && menuId !== null;
+  const draftKey = isEdit && menuId ? `menuDraft:${menuId}` : "menuDraft:new";
 
   const [form, setForm] = useState<MenuForm>(() => {
     const base = createEmptyMenu();
-    // 新規登録時のみ：非公開デフォルト / 施術時間60分デフォルト
     return {
       ...base,
       isPublic: false,
       duration: base.duration && base.duration !== "" ? base.duration : "60分",
-      images: (base.images ?? []) as any,
     };
   });
 
@@ -44,6 +87,7 @@ export default function MenuRegisterPage() {
 
   // 画像（Fileを保持するため、MenuForm.images とは別で状態管理）
   const [images, setImages] = useState<MenuImage[]>([]);
+  const [picture, setPicture] = useState("");
 
   // DnD
   const [dragIndex, setDragIndex] = useState<number | null>(null);
@@ -74,7 +118,18 @@ export default function MenuRegisterPage() {
     return () => clearTimeout(t);
   }, [showToast]);
 
-  const handleSave = () => {
+  const persistDraft = () => {
+    if (typeof window === "undefined") return;
+    sessionStorage.setItem(draftKey, JSON.stringify(form));
+  };
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!dirty) return;
+    sessionStorage.setItem(draftKey, JSON.stringify(form));
+  }, [draftKey, form, dirty]);
+
+  const handleSave = async () => {
     const errors: string[] = [];
 
     if (!form.name || form.name.trim() === "") {
@@ -90,21 +145,25 @@ export default function MenuRegisterPage() {
       return;
     }
 
-    const imagesForSave = images.map((img, idx) => ({
-      id: img.id,
-      name: img.file.name,
-      order: idx,
-    }));
-
-    const id = isEdit && menuId ? menuId : crypto.randomUUID();
-
-    saveMenu({
-      ...form,
-      id,
+    const response = await saveSalonMenu({
+      id: isEdit && menuId ? menuId : undefined,
       isPublic: form.isPublic,
-      duration: form.duration && form.duration !== "" ? form.duration : "60分",
-      images: imagesForSave as any,
+      name: form.name.trim(),
+      price: parsePrice(form.price),
+      durationMin: parseDurationMin(form.duration ?? ""),
+      description: form.description?.trim() || null,
+      notice: form.notice?.trim() || null,
+      tags: form.tags,
+      setMenuIds: form.setMenus.map((m) => m.id),
+      picture: images[0]?.file?.name || picture.trim() || null,
     });
+
+    if (response.code !== 200 || !response.data) {
+      alert(response.message ?? "保存に失敗しました。");
+      return;
+    }
+
+    sessionStorage.removeItem(draftKey);
     sessionStorage.setItem(
       "toast",
       JSON.stringify({ message: "保存しました" }),
@@ -115,82 +174,98 @@ export default function MenuRegisterPage() {
 
   const initializedRef = useRef(false);
 
-  const createDummyMenuForEdit = (id: string): MenuForm => ({
-    id,
-    isPublic: true,
-    name: "カット＋カラー",
-    price: "4500",
-    duration: "90分",
-    description: "詳細確認",
-    notice: "ロング料金が発生する場合があります。",
-    tags: ["カット", "カラー", "トリートメント"],
-    images: [{ id: "img-1", name: "style_01.jpg", order: 0 }] as any,
-
-    setMenus: DUMMY_SET_MENUS.slice(0, 2).map((m) => ({
-      id: m.id,
-      salonName: m.salon.name,
-      menuName: m.menu.name,
-    })),
-  });
-
-  const MENU_TAG_GROUPS = {
-    サロンメニュー: [
-      "カット",
-      "カラー",
-      "トリートメント",
-      "パーマ",
-      "着付け",
-      "縮毛矯正",
-    ],
-    エステメニュー: [
-      "ボディトリートメント",
-      "ボディケア・マッサージ",
-      "足裏・リフレ",
-    ],
-  } as const;
+  const MENU_TAG_GROUPS = CATEGORY_MENUS;
 
   useEffect(() => {
-    if (!menuId) return;
+    if (!isEdit || menuId == null) return;
     if (initializedRef.current) return;
 
-    const data = getMenuById(menuId);
+    const load = async () => {
+      if (typeof window !== "undefined") {
+        const draftRaw = sessionStorage.getItem(draftKey);
+        if (draftRaw) {
+          const draft = JSON.parse(draftRaw) as MenuForm;
+          if (draft.id === menuId) {
+            setForm(draft);
+            initializedRef.current = true;
+            return;
+          }
+          sessionStorage.removeItem(draftKey);
+        }
+      }
 
-    if (data) {
-      setForm(data);
-    } else {
-      const dummy = createDummyMenuForEdit(menuId);
-      setForm(dummy);
+      const response = await getSalonMenuDetail(menuId);
+      if (response.code !== 200 || !response.data) {
+        alert(response.message ?? "メニューの取得に失敗しました。");
+        initializedRef.current = true;
+        return;
+      }
 
-      setImages([
-        {
-          id: "img-1",
-          file: new File([], "style_01.jpg"),
-          url: "/dummy/style_01.jpg",
-        },
-        {
-          id: "img-2",
-          file: new File([], "style_02.jpg"),
-          url: "/dummy/style_02.jpg",
-        },
-        {
-          id: "img-3",
-          file: new File([], "style_03.jpg"),
-          url: "/dummy/style_03.jpg",
-        },
-      ]);
-    }
+      setForm({
+        id: response.data.id,
+        isPublic: response.data.isPublic,
+        name: response.data.name ?? "",
+        price:
+          response.data.price != null ? String(response.data.price) : "",
+        duration:
+          response.data.durationMin != null
+            ? `${response.data.durationMin}分`
+            : "",
+        description: response.data.description ?? "",
+        notice: response.data.notice ?? "",
+        tags: response.data.tags ?? [],
+        setMenus: response.data.setMenus.map((m) => ({
+          id: m.id,
+          salonName: m.salonName,
+          menuName: m.menuName,
+          price: m.price ?? null,
+        })),
+      });
 
-    initializedRef.current = true;
+      setPicture(response.data.picture ?? "");
+      if (response.data.picture) {
+        const nameFromUrl =
+          response.data.picture.split("/").pop() ?? "menu_image";
+        setImages([
+          {
+            id: "existing",
+            file: new File([], nameFromUrl),
+            url: response.data.picture,
+          },
+        ]);
+      } else {
+        setImages([]);
+      }
+      initializedRef.current = true;
+    };
+
+    load();
   }, [menuId]);
+
+  useEffect(() => {
+    if (isEdit || initializedRef.current) return;
+    if (typeof window === "undefined") return;
+    const draftRaw = sessionStorage.getItem(draftKey);
+    if (draftRaw) {
+      const draft = JSON.parse(draftRaw) as MenuForm;
+      if (!draft.id) {
+        setForm(draft);
+        initializedRef.current = true;
+      } else {
+        sessionStorage.removeItem(draftKey);
+      }
+    }
+  }, [draftKey, isEdit]);
 
   useEffect(() => {
     const raw = sessionStorage.getItem("selectedSetMenus");
     if (!raw) return;
 
     const selected = JSON.parse(raw) as {
-      id: string;
+      id: number;
       salonName: string;
       menuName: string;
+      price: number | null;
     }[];
 
     setForm((prev) => ({
@@ -233,7 +308,9 @@ export default function MenuRegisterPage() {
     setImages((prev) => {
       const target = prev.find((x) => x.id === id);
       if (target) URL.revokeObjectURL(target.url);
-      return prev.filter((x) => x.id !== id);
+      const next = prev.filter((x) => x.id !== id);
+      if (next.length === 0) setPicture("");
+      return next;
     });
   };
 
@@ -248,7 +325,7 @@ export default function MenuRegisterPage() {
     });
   };
 
-  const removeSetMenu = (id: string) => {
+  const removeSetMenu = (id: number) => {
     update(
       "setMenus",
       form.setMenus.filter((m) => m.id !== id),
@@ -370,7 +447,9 @@ export default function MenuRegisterPage() {
                   className="input w-40"
                   value={form.price}
                   placeholder={!isEdit ? "料金を入力" : undefined}
-                  onChange={(e) => update("price", e.target.value)}
+                  onChange={(e) =>
+                    update("price", sanitizeNumberInput(e.target.value))
+                  }
                 />
               </div>
             </div>
@@ -503,6 +582,7 @@ export default function MenuRegisterPage() {
               type="button"
               className="button-secondary button-xs"
               onClick={() => {
+                persistDraft();
                 sessionStorage.setItem(
                   "currentSetMenus",
                   JSON.stringify(form.setMenus),
@@ -520,21 +600,6 @@ export default function MenuRegisterPage() {
                 <div className="font-medium text-gray-700">サロン名</div>
                 <div className="font-medium text-gray-700">メニュー名</div>
                 <div className="font-medium text-gray-700">メニュー料金</div>
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    className="button-secondary button-xs"
-                    onClick={() => {
-                      sessionStorage.setItem(
-                        "currentSetMenus",
-                        JSON.stringify(form.setMenus),
-                      );
-                      router.push("./register/setmenu");
-                    }}
-                  >
-                    セットメニュー検索
-                  </button>
-                </div>
               </div>
 
               <div className="section-divider--tight" />
@@ -553,7 +618,9 @@ export default function MenuRegisterPage() {
                   >
                     <div>{m.salonName}</div>
                     <div>{m.menuName}</div>
-                    <div>¥4,500</div>
+                    <div>
+                      {m.price != null ? `¥${m.price.toLocaleString("ja-JP")}` : "—"}
+                    </div>
 
                     <div className="flex justify-end items-center gap-8">
                       <button
@@ -616,6 +683,7 @@ export default function MenuRegisterPage() {
           isOpen={openCloseConf}
           onCancel={() => setOpenCloseConf(false)}
           onExit={() => {
+            sessionStorage.removeItem(draftKey);
             setOpenCloseConf(false);
             router.push("../menu");
           }}
@@ -624,8 +692,14 @@ export default function MenuRegisterPage() {
         <CommonDeleteConf
           isOpen={openDeleteConf}
           onCancel={() => setOpenDeleteConf(false)}
-          onDelete={() => {
-            deleteMenu(form.id);
+          onDelete={async () => {
+            if (!form.id) return;
+            const response = await deleteSalonMenu(form.id);
+            if (response.code !== 200) {
+              alert(response.message ?? "削除に失敗しました。");
+              return;
+            }
+            sessionStorage.removeItem(draftKey);
             sessionStorage.setItem(
               "toast",
               JSON.stringify({ message: "削除しました" }),

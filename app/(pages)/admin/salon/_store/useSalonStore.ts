@@ -1,11 +1,10 @@
 import { create } from "zustand";
-
-type SalonType = "ヘア" | "ネイル" | "まつ毛" | "リラク" | "エステ";
+import { CategoryKey } from "@/shared/categories";
 type Status = "有効" | "停止";
 
 export type Salon = {
   id: string;
-  types: SalonType[];
+  types: CategoryKey[];
   name: string;
   status: Status;
   email: string;

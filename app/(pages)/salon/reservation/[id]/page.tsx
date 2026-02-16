@@ -2,10 +2,8 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import {
-  getSalonReservationDetail,
-  type SalonReservationDetail,
-} from "@/actions/salon/action";
+import { getSalonReservationDetail } from "@/actions/salon/reservation";
+import type { SalonReservationDetail } from "@/actions/salon/types";
 
 type Status = "キャンセル" | "予約確定" | "来店済";
 

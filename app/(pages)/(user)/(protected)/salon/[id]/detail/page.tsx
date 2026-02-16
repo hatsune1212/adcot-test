@@ -5,7 +5,7 @@ import { useParams, usePathname, useRouter } from "next/navigation";
 import CategoryTabs from "../../../_components/CategoryTabs";
 import { Heart, MapPin } from "lucide-react";
 import { MOCK_SHOPS } from "../../../_components/mockShops";
-import { CATEGORY_TABS, CategoryKey } from "../../../_components/categories";
+import { CATEGORY_TABS, CategoryKey } from "@/shared/categories";
 
 export default function SalonDetailPage() {
   const router = useRouter();

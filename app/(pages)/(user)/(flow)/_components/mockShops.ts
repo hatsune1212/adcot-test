@@ -1,4 +1,4 @@
-import { CategoryKey } from "./categories";
+import { CategoryKey } from "@/shared/categories";
 
 export type MockShop = {
   id: number;

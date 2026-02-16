@@ -9,7 +9,7 @@ import {
   CATEGORY_TABS,
   CATEGORY_MENUS,
   CategoryKey,
-} from "../_components/categories";
+} from "@/shared/categories";
 
 const dateOptions = [
   { key: "today", label: "今日", offset: 0 },
