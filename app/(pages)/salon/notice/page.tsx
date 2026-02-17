@@ -1,20 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
-import { useNoticeStore } from "./_store/useNoticeStore";
+import {
+  getSalonNoticeList,
+  setSalonNoticeReadStatus,
+} from "@/actions/salon/notice";
+import type { SalonNoticeListItem } from "@/actions/salon/types";
 
 type StatusFilter = "すべて" | "未読" | "既読";
 type ReadStatus = "未読" | "既読";
-type Category = "新規予約" | "キャンセル";
-
-type Notice = {
-  id: string;
-  category: Category;
-  title: string;
-  receivedAt: string;
-  readStatus: ReadStatus;
-};
+type Notice = SalonNoticeListItem;
 
 const PAGE_SIZE = 30;
 
@@ -29,19 +25,49 @@ export default function NoticeListPage() {
   const [toDate, setToDate] = useState("");
 
   const [page, setPage] = useState(1);
-  const [checkedIds, setCheckedIds] = useState<string[]>([]);
+  const [checkedIds, setCheckedIds] = useState<number[]>([]);
+  const [notices, setNotices] = useState<Notice[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const notices = useNoticeStore((s) => s.notices);
-  const markAsRead = useNoticeStore((s) => s.markAsRead);
-  const markAsUnread = useNoticeStore((s) => s.markAsUnread);
-  const markCheckedAsStore = useNoticeStore((s) => s.markCheckedAs);
+  useEffect(() => {
+    const load = async () => {
+      setLoading(true);
+      const response = await getSalonNoticeList();
+      setLoading(false);
+      if (response.code !== 200 || !response.data) {
+        alert(response.message ?? "お知らせの取得に失敗しました。");
+        return;
+      }
+      setNotices(response.data);
+    };
+    load();
+  }, []);
+
+  const parseDate = (value: string) => {
+    if (!value) return null;
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? null : d;
+  };
 
   const filtered = useMemo(() => {
     return notices.filter((n) => {
       if (status !== "すべて" && n.readStatus !== status) return false;
       if (category && n.category !== category) return false;
-      if (fromDate && n.receivedAt < fromDate) return false;
-      if (toDate && n.receivedAt > toDate) return false;
+
+      const receivedAt = parseDate(n.receivedAt);
+      if (!receivedAt) return false;
+
+      if (fromDate) {
+        const from = new Date(`${fromDate}T00:00:00`);
+        if (receivedAt < from) return false;
+      }
+
+      if (toDate) {
+        const to = new Date(`${toDate}T00:00:00`);
+        to.setDate(to.getDate() + 1);
+        if (receivedAt >= to) return false;
+      }
+
       return true;
     });
   }, [notices, status, category, fromDate, toDate]);
@@ -62,20 +88,50 @@ export default function NoticeListPage() {
     );
   };
 
-  const toggleReadStatus = (id: string) => {
-    const notice = notices.find((n) => n.id === id);
-    if (!notice) return;
-
-    notice.readStatus === "未読" ? markAsRead(id) : markAsUnread(id);
+  const updateReadStatus = async (
+    ids: number[],
+    status: ReadStatus,
+  ): Promise<boolean> => {
+    if (ids.length === 0) return false;
+    const response = await setSalonNoticeReadStatus(
+      ids,
+      status === "既読",
+    );
+    if (response.code !== 200) {
+      alert(response.message ?? "お知らせの更新に失敗しました。");
+      return false;
+    }
+    setNotices((prev) =>
+      prev.map((n) => (ids.includes(n.id) ? { ...n, readStatus: status } : n)),
+    );
+    return true;
   };
 
-  const markCheckedAs = (status: ReadStatus) => {
-    markCheckedAsStore(checkedIds, status);
-    setCheckedIds([]);
+  const toggleReadStatus = async (id: number) => {
+    const notice = notices.find((n) => n.id === id);
+    if (!notice) return;
+    const nextStatus: ReadStatus =
+      notice.readStatus === "未読" ? "既読" : "未読";
+    await updateReadStatus([id], nextStatus);
+  };
+
+  const markCheckedAs = async (status: ReadStatus) => {
+    const ok = await updateReadStatus(checkedIds, status);
+    if (ok) {
+      setCheckedIds([]);
+    }
   };
 
   const isAllChecked =
     pageData.length > 0 && pageData.every((n) => checkedIds.includes(n.id));
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+
+  useEffect(() => {
+    if (page > totalPages) {
+      setPage(totalPages);
+    }
+  }, [page, totalPages]);
 
   return (
     <div className="page-content gap-5">
@@ -114,6 +170,7 @@ export default function NoticeListPage() {
               <option value="">カテゴリーを選択</option>
               <option value="新規予約">新規予約</option>
               <option value="キャンセル">キャンセル</option>
+              <option value="システム">システム</option>
             </select>
           </div>
 
@@ -199,63 +256,75 @@ export default function NoticeListPage() {
 
         <div className="section-divider--tight" />
 
-        {pageData.map((n) => (
-          <div key={n.id}>
-            <div
-              className={`grid grid-cols-[50px_100px_120px_minmax(0,900px)_130px_180px]
+        {loading && (
+          <div className="py-8 text-center text-gray-400">読み込み中...</div>
+        )}
+
+        {!loading &&
+          pageData.map((n) => (
+            <div key={n.id}>
+              <div
+                className={`grid grid-cols-[50px_100px_120px_minmax(0,900px)_130px_180px]
     items-center px-5 py-3 text-m-medium
     ${n.readStatus === "未読" ? "bg-gray-50" : "bg-white text-gray-400"}
   `}
-            >
-              <input
-                type="checkbox"
-                checked={checkedIds.includes(n.id)}
-                onChange={() =>
-                  setCheckedIds((prev) =>
-                    prev.includes(n.id)
-                      ? prev.filter((x) => x !== n.id)
-                      : [...prev, n.id],
-                  )
-                }
-              />
-              <div
-                className={`text-center font-medium ${
-                  n.readStatus === "未読" ? "text-black" : "text-gray-400"
-                }`}
               >
-                {n.readStatus}
-              </div>
-              <div>{n.category}</div>
-              <div className="truncate pr-9">{n.title}</div>
-              <div>{n.receivedAt}</div>
-              <div className="flex gap-7">
-                <button
-                  className="button-secondary button-xs"
-                  onClick={() => toggleReadStatus(n.id)}
+                <input
+                  type="checkbox"
+                  checked={checkedIds.includes(n.id)}
+                  onChange={() =>
+                    setCheckedIds((prev) =>
+                      prev.includes(n.id)
+                        ? prev.filter((x) => x !== n.id)
+                        : [...prev, n.id],
+                    )
+                  }
+                />
+                <div
+                  className={`text-center font-medium ${
+                    n.readStatus === "未読" ? "text-black" : "text-gray-400"
+                  }`}
                 >
-                  {n.readStatus === "未読" ? "既読にする" : "未読にする"}
-                </button>
-                <Link
-                  href={{
-                    pathname: "./notice/detail",
-                    query: {
-                      id: n.id,
-                      category: n.category,
-                    },
-                  }}
-                >
-                  <button className="button-secondary button-xs px-4">
-                    詳細
+                  {n.readStatus}
+                </div>
+                <div>{n.category}</div>
+                <div className="truncate pr-9">{n.title}</div>
+                <div>
+                  {parseDate(n.receivedAt)?.toLocaleDateString("ja-JP") ?? "—"}
+                </div>
+                <div className="flex gap-7">
+                  <button
+                    className="button-secondary button-xs"
+                    onClick={() => toggleReadStatus(n.id)}
+                  >
+                    {n.readStatus === "未読" ? "既読にする" : "未読にする"}
                   </button>
-                </Link>
+                  <Link
+                    href={{
+                      pathname: "./notice/detail",
+                      query: {
+                        id: n.id,
+                      },
+                    }}
+                  >
+                    <button className="button-secondary button-xs px-4">
+                      詳細
+                    </button>
+                  </Link>
+                </div>
               </div>
             </div>
+          ))}
+
+        {!loading && pageData.length === 0 && (
+          <div className="py-8 text-center text-gray-400">
+            お知らせがありません
           </div>
-        ))}
+        )}
       </div>
 
       <div className="pagination">
-        {[1, 2, 3, 4].map((p) => (
+        {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
           <button
             key={p}
             onClick={() => {

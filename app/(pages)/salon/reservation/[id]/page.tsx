@@ -7,6 +7,8 @@ import type { SalonReservationDetail } from "@/actions/salon/types";
 
 type Status = "キャンセル" | "予約確定" | "来店済";
 
+const formatReservationId = (id: number) => `R${String(id).padStart(6, "0")}`;
+
 const resolveStatus = (reservation: SalonReservationDetail, now: Date): Status => {
   if (reservation.status === "canceled" || reservation.status === "no_show") {
     return "キャンセル";
@@ -105,7 +107,7 @@ export default function ReservationDetailPage() {
               <Row label="ステータス">
                 <span className="text-red-500 font-medium">{status}</span>
               </Row>
-              <Row label="予約ID">{reservation.id}</Row>
+              <Row label="予約ID">{formatReservationId(reservation.id)}</Row>
               <Row label="顧客名">{reservation.customerName}</Row>
               <Row label="電話番号">{reservation.customerTel ?? "—"}</Row>
               <Row label="予約日時">

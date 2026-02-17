@@ -2,10 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useSalonStore } from "../../admin/salon/_store/useSalonStore";
 import CommonCloseConf from "@/components/common/modal/CommonCloseConf";
 import CommonErrorModal from "@/components/common/modal/CommonErrorModal";
 import { CategoryKey } from "@/shared/categories";
+import {
+  getSalonAccount,
+  saveSalonAccount,
+} from "@/actions/salon/account";
 
 type SalonAccountForm = {
   id: string;
@@ -17,8 +20,7 @@ type SalonAccountForm = {
 
 export default function SalonAccountPage() {
   const router = useRouter();
-  const getMySalon = useSalonStore((s) => s.getMySalon);
-  const updateMySalon = useSalonStore((s) => s.updateMySalon);
+  const [loading, setLoading] = useState(true);
 
   const [form, setForm] = useState<SalonAccountForm>({
     id: "",
@@ -32,32 +34,42 @@ export default function SalonAccountPage() {
   const [passwordConfirm, setPasswordConfirm] = useState("");
 
   useEffect(() => {
-    const salon = getMySalon();
-    if (!salon) return;
+    const load = async () => {
+      setLoading(true);
+      const response = await getSalonAccount();
+      setLoading(false);
+      if (response.code !== 200 || !response.data) {
+        showError([response.message ?? "アカウント情報の取得に失敗しました。"]);
+        return;
+      }
+      setForm(response.data);
+    };
 
-    setForm({
-      id: salon.id,
-      name: salon.name,
-      email: salon.email,
-      phone: "",
-      types: salon.types,
-    });
-  }, [getMySalon]);
+    load();
+  }, []);
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (password && password !== passwordConfirm) {
       showError(["パスワードが一致しません"]);
       return;
     }
 
-    updateMySalon({
-      id: form.id,
+    const response = await saveSalonAccount({
       name: form.name,
       email: form.email,
+      phone: form.phone,
       types: form.types,
+      password: password || undefined,
     });
 
+    if (response.code !== 200) {
+      showError([response.message ?? "保存に失敗しました。"]);
+      return;
+    }
+
     setDirty(false);
+    setPassword("");
+    setPasswordConfirm("");
     sessionStorage.setItem(
       "toast",
       JSON.stringify({ message: "保存しました" }),
@@ -86,7 +98,7 @@ export default function SalonAccountPage() {
       <div className="card p-8 grid gap-6 text-m-medium">
         <div className="grid grid-cols-[200px_1fr] items-center">
           <div className="text-gray-600">サロンID</div>
-          <div>{form.id}</div>
+          <div>{loading ? "読み込み中..." : form.id}</div>
         </div>
 
         <div className="grid grid-cols-[200px_1fr] items-center">
