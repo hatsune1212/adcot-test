@@ -2,9 +2,9 @@
 
 import { useMemo, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { DUMMY_SET_MENUS } from "../../_utils/menuStorage";
-import type { SetMenu, SetMenuDetail } from "../../_utils/menuStorage";
 import CommonCloseConf from "@/components/common/modal/CommonCloseConf";
+import { searchSetMenus } from "@/actions/salon/menu";
+import type { SetMenuListItem } from "@/actions/salon/types";
 
 const PREFECTURES = [
   "東京都",
@@ -30,13 +30,14 @@ export default function SetMenuRegisterPage() {
     maxPrice: "",
   });
 
-  const [checkedIds, setCheckedIds] = useState<string[]>([]);
+  const [checkedIds, setCheckedIds] = useState<number[]>([]);
   const hasChecked = checkedIds.length > 0;
   const [dirty, setDirty] = useState(false);
-  const [searched, setSearched] = useState(false);
   const [openCloseConf, setOpenCloseConf] = useState(false);
 
-  const toggleCheck = (id: string) => {
+  const sanitizeNumberInput = (value: string) => value.replace(/[^\d]/g, "");
+
+  const toggleCheck = (id: number) => {
     setDirty(true);
     setCheckedIds((prev) =>
       prev.includes(id) ? prev.filter((v) => v !== id) : [...prev, id],
@@ -47,23 +48,11 @@ export default function SetMenuRegisterPage() {
     "all" | "checked" | "unchecked"
   >("all");
 
-  const baseMenus = useMemo<SetMenu[]>(() => {
-    return DUMMY_SET_MENUS.map((m) => ({
-      id: m.id,
-      salon: {
-        name: m.salon.name,
-        prefecture: m.salon.prefecture,
-      },
-      menu: {
-        name: m.menu.name,
-        price: m.menu.price,
-      },
-      period: m.period,
-    }));
-  }, []);
+  const [menus, setMenus] = useState<SetMenuListItem[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const filteredMenus = useMemo<SetMenu[]>(() => {
-    let list = baseMenus;
+  const filteredMenus = useMemo<SetMenuListItem[]>(() => {
+    let list = menus;
 
     if (selectionStatus === "checked") {
       list = list.filter((m) => checkedIds.includes(m.id));
@@ -72,33 +61,44 @@ export default function SetMenuRegisterPage() {
       list = list.filter((m) => !checkedIds.includes(m.id));
     }
 
-    return list.filter((m) => {
-      if (condition.prefecture && m.salon.prefecture !== condition.prefecture)
-        return false;
-      if (condition.salonName && !m.salon.name.includes(condition.salonName))
-        return false;
-      if (condition.menuName && !m.menu.name.includes(condition.menuName))
-        return false;
-      if (condition.minPrice && m.menu.price < Number(condition.minPrice))
-        return false;
-      if (condition.maxPrice && m.menu.price > Number(condition.maxPrice))
-        return false;
-      return true;
-    });
-  }, [baseMenus, condition, checkedIds, selectionStatus]);
+    return list;
+  }, [menus, checkedIds, selectionStatus]);
 
   useEffect(() => {
     const raw = sessionStorage.getItem("currentSetMenus");
     if (!raw) return;
 
     const existing = JSON.parse(raw) as {
-      id: string;
+      id: number;
       salonName: string;
       menuName: string;
     }[];
 
     setCheckedIds(existing.map((m) => m.id));
   }, []);
+
+  useEffect(() => {
+    const load = async () => {
+      setLoading(true);
+      const response = await searchSetMenus({
+        prefecture: condition.prefecture || undefined,
+        salonName: condition.salonName || undefined,
+        menuName: condition.menuName || undefined,
+        minPrice: condition.minPrice ? Number(condition.minPrice) : undefined,
+        maxPrice: condition.maxPrice ? Number(condition.maxPrice) : undefined,
+        excludeMenuIds: [],
+      });
+      setLoading(false);
+
+      if (response.code !== 200 || !response.data) {
+        alert(response.message ?? "セットメニューの取得に失敗しました。");
+        return;
+      }
+      setMenus(response.data);
+    };
+
+    load();
+  }, [condition]);
 
   return (
     <div className="page-content gap-6">
@@ -155,14 +155,18 @@ export default function SetMenuRegisterPage() {
               <input
                 className="input w-48"
                 value={minPriceInput}
-                onChange={(e) => setMinPriceInput(e.target.value)}
+                onChange={(e) =>
+                  setMinPriceInput(sanitizeNumberInput(e.target.value))
+                }
                 placeholder="金額を入力"
               />
               <span className="text-gray-500">から</span>
               <input
                 className="input w-48"
                 value={maxPriceInput}
-                onChange={(e) => setMaxPriceInput(e.target.value)}
+                onChange={(e) =>
+                  setMaxPriceInput(sanitizeNumberInput(e.target.value))
+                }
                 placeholder="金額を入力"
               />
             </div>
@@ -200,7 +204,6 @@ export default function SetMenuRegisterPage() {
                 minPrice: minPriceInput,
                 maxPrice: maxPriceInput,
               });
-              setSearched(true);
             }}
           >
             検索
@@ -260,7 +263,14 @@ export default function SetMenuRegisterPage() {
 
         <div className="section-divider--tight" />
 
-        {filteredMenus.map((m, i) => (
+        {loading && (
+          <div className="text-center text-gray-400 py-6">
+            読み込み中...
+          </div>
+        )}
+
+        {!loading &&
+          filteredMenus.map((m, i) => (
           <div key={m.id}>
             <div
               className="grid grid-cols-[60px_1fr_1fr_160px_200px_100px] items-center py-2 px-6 cursor-pointer hover:bg-gray-50"
@@ -277,10 +287,10 @@ export default function SetMenuRegisterPage() {
                 />
               </div>
 
-              <div>{m.salon.name}</div>
-              <div>{m.menu.name}</div>
+              <div>{m.salonName}</div>
+              <div>{m.menuName}</div>
               <div className="text-right">
-                ¥ {m.menu.price.toLocaleString()}
+                {m.price != null ? `¥ ${m.price.toLocaleString()}` : "—"}
               </div>
               <div className="text-center">{m.period}</div>
               <div className="flex justify-center">
@@ -303,7 +313,7 @@ export default function SetMenuRegisterPage() {
           </div>
         ))}
 
-        {filteredMenus.length === 0 && (
+        {!loading && filteredMenus.length === 0 && (
           <div className="text-center text-gray-400 py-6">
             該当するメニューがありません
           </div>
@@ -333,8 +343,9 @@ export default function SetMenuRegisterPage() {
               .filter((m) => checkedIds.includes(m.id))
               .map((m) => ({
                 id: m.id,
-                salonName: m.salon.name,
-                menuName: m.menu.name,
+                salonName: m.salonName,
+                menuName: m.menuName,
+                price: m.price ?? null,
               }));
             sessionStorage.setItem(
               "selectedSetMenus",

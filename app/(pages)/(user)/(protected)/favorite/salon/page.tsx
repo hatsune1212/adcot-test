@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Heart, MapPin } from "lucide-react";
 import { MOCK_SHOPS } from "../../_components/mockShops";
-import { CATEGORY_TABS, CategoryKey } from "../../_components/categories";
+import { CATEGORY_TABS, CategoryKey } from "@/shared/categories";
 import { useRouter } from "next/navigation";
 
 export default function FavoriteSalonPage() {

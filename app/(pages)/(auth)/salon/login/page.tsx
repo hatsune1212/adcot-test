@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
-import { salonLogin } from "@/actions/salon/action";
+import { salonLogin } from "@/actions/salon/auth";
 
 export default function SalonLoginPage() {
   const router = useRouter();

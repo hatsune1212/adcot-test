@@ -11,7 +11,7 @@ import {
   CATEGORY_TABS,
   CATEGORY_MENUS,
   CategoryKey,
-} from "../../../_components/categories";
+} from "@/shared/categories";
 
 type FilterCondition = {
   categories: CategoryKey[];

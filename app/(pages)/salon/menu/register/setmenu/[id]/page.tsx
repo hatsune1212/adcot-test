@@ -1,13 +1,46 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { DUMMY_SET_MENUS } from "../../../_utils/menuStorage";
+import { useEffect, useState } from "react";
+import { getSetMenuDetail } from "@/actions/salon/menu";
+import type { SetMenuDetail } from "@/actions/salon/types";
 
 export default function SetMenuDetailPage() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
+  const [loading, setLoading] = useState(true);
+  const [setMenu, setSetMenu] = useState<SetMenuDetail | null>(null);
 
-  const setMenu = DUMMY_SET_MENUS.find((m) => m.id === params.id);
+  useEffect(() => {
+    const menuId = Number(params.id);
+    if (!Number.isInteger(menuId) || menuId <= 0) {
+      setLoading(false);
+      return;
+    }
+
+    const load = async () => {
+      setLoading(true);
+      const response = await getSetMenuDetail(menuId);
+      setLoading(false);
+      if (response.code !== 200 || !response.data) {
+        alert(response.message ?? "メニューの取得に失敗しました。");
+        return;
+      }
+      setSetMenu(response.data);
+    };
+
+    load();
+  }, [params.id]);
+
+  if (loading) {
+    return (
+      <div className="page-content">
+        <div className="card text-m-medium text-center text-gray-500">
+          読み込み中...
+        </div>
+      </div>
+    );
+  }
 
   if (!setMenu) {
     return (
@@ -23,8 +56,6 @@ export default function SetMenuDetailPage() {
       </div>
     );
   }
-
-  const { menu, salon } = setMenu;
 
   return (
   <div className="page-content gap-4 text-m-medium">
@@ -42,7 +73,7 @@ export default function SetMenuDetailPage() {
       <div className="grid gap-y-5 pt-3 px-5">
         <div className="grid grid-cols-[200px_1fr] items-center">
           <div className="pl-2 text-gray-600">メニュー名</div>
-          <div>{menu.name}</div>
+          <div>{setMenu.menuName}</div>
         </div>
 
         <div className="grid grid-cols-[200px_1fr] items-start">
@@ -53,7 +84,7 @@ export default function SetMenuDetailPage() {
                 サロンメニュー
               </div>
               <div className="tag-list">
-                {menu.tags.salon.map((t) => (
+                {setMenu.tags.map((t) => (
                   <span key={t} className="tag">
                     {t}
                   </span>
@@ -61,18 +92,9 @@ export default function SetMenuDetailPage() {
               </div>
             </div>
 
-            {menu.tags.esthetic.length > 0 && (
-              <div>
-                <div className="text-s-medium text-gray-500 mb-2">
-                  エステメニュー
-                </div>
-                <div className="tag-list">
-                  {menu.tags.esthetic.map((t) => (
-                    <span key={t} className="tag">
-                      {t}
-                    </span>
-                  ))}
-                </div>
+            {setMenu.tags.length === 0 && (
+              <div className="text-s-medium text-gray-400">
+                タグ未設定
               </div>
             )}
           </div>
@@ -80,34 +102,46 @@ export default function SetMenuDetailPage() {
 
         <div className="grid grid-cols-[200px_1fr] items-center">
           <div className="pl-2 text-gray-600">料金（税込）</div>
-          <div>¥ {menu.price.toLocaleString()}</div>
+          <div>
+            {setMenu.price != null
+              ? `¥ ${setMenu.price.toLocaleString()}`
+              : "—"}
+          </div>
         </div>
 
         <div className="grid grid-cols-[200px_1fr] items-center">
           <div className="pl-2 text-gray-600">施術時間目安</div>
-          <div>{menu.duration}</div>
+          <div>
+            {setMenu.durationMin != null ? `${setMenu.durationMin}分` : "—"}
+          </div>
         </div>
 
         <div className="grid grid-cols-[200px_1fr] items-start">
           <div className="pl-2 text-gray-600 pt-1">メニュー説明文</div>
-          <div className="leading-relaxed">{menu.description}</div>
+          <div className="leading-relaxed">
+            {setMenu.description || "—"}
+          </div>
         </div>
 
         <div className="grid grid-cols-[200px_1fr] items-start">
           <div className="pl-2 text-gray-600 pt-1">メニュー画像</div>
           <div className="serviceImages">
-            {menu.images.map((_, i) => (
-              <div key={i} className="serviceImage">
-                サービス画像
-              </div>
-            ))}
+            {setMenu.images.length === 0 ? (
+              <div className="text-gray-400">画像未登録</div>
+            ) : (
+              setMenu.images.map((_, i) => (
+                <div key={i} className="serviceImage">
+                  サービス画像
+                </div>
+              ))
+            )}
           </div>
         </div>
 
         <div className="grid grid-cols-[200px_1fr] items-start">
           <div className="pl-2 text-gray-600 pt-1">メニューの注意事項</div>
           <div className="leading-relaxed whitespace-pre-line">
-            {menu.notice}
+            {setMenu.notice || "—"}
           </div>
         </div>
       </div>
@@ -122,20 +156,19 @@ export default function SetMenuDetailPage() {
       <div className="grid gap-y-5 pt-3 px-5">
         <div className="grid grid-cols-[200px_1fr] items-center">
           <div className="pl-2 text-gray-600">サロン名</div>
-          <div>{salon.name}</div>
+          <div>{setMenu.salonName}</div>
         </div>
 
         <div className="grid grid-cols-[200px_1fr] items-start">
           <div className="pl-2 text-gray-600 pt-1">住所</div>
           <div>
-            <div>〒{salon.zip}</div>
-            <div>{salon.address}</div>
+            <div>{setMenu.address}</div>
           </div>
         </div>
 
         <div className="grid grid-cols-[200px_1fr] items-center">
           <div className="pl-2 text-gray-600">最寄駅設定</div>
-          <div>{salon.stations}</div>
+          <div>{setMenu.stations}</div>
         </div>
       </div>
     </div>

@@ -5,7 +5,8 @@
 // Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-arm64-openssl-3.0.x"]
 }
 
 datasource db {
@@ -18,7 +19,7 @@ model Admin {
   email             String          @db.VarChar(255) @unique
   available         Boolean         @default(true)
   password          String?         @db.VarChar(255)
-  name              String?         @db.VarChar(40)
+  name              String?         @db.VarChar(255)
   role              Role
   createdAt         DateTime        @default(now()) @map("created_at")
   updatedAt         DateTime        @default(now()) @map("updated_at")
@@ -75,7 +76,7 @@ model Menu {
   precaution  String?   @db.VarChar(255)
   price       Int?
   time        Int?
-  picture     Bytes?    @db.MediumBlob
+  picture     String?
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
@@ -159,7 +160,7 @@ model User {
   birthday       DateTime?    @db.Date
   gender         Gender?
   tel            String?      @db.VarChar(13)
-  paymentMethod  String?      @db.VarChar(50) @map("payment_method")
+  paymentMethod  PaymentMethod?
   createdAt      DateTime     @default(now()) @map("created_at")
   updatedAt      DateTime     @updatedAt @map("updated_at")
   lastLoginAt    DateTime?    @map("last_login_at")
@@ -224,11 +225,12 @@ enum UserStatus {
 model ShopCalenderSetting {
   id                 Int       @id @default(autoincrement())
   shopId             Int       @map("shop_id")
-  bussinessStartTime DateTime  @map("bussiness_start_time")
-  bussinessEndTime   DateTime  @map("bussiness_end_time")
-  lastAcceptTime     DateTime  @map("last_accept_time")
+  bussinessStartTime DateTime  @db.Time @map("bussiness_start_time")
+  bussinessEndTime   DateTime  @db.Time @map("bussiness_end_time")
+  lastAcceptTime     DateTime  @db.Time @map("last_accept_time")
   regularHolidays    Json?     @map("regular_holidays")
   specialHolidays    Json?     @map("special_holidays")
+  calendar           Json?     @map("calendar")
   createdAt          DateTime  @default(now()) @map("created_at")
   updatedAt          DateTime  @default(now()) @map("updated_at")
 
@@ -279,4 +281,42 @@ model Reserved {
   @@map("reserved")
 }
 
+enum NotificationRecipientType {
+  shop
+  admin
+}
 
+enum NotificationCategory {
+  reservation_created
+  reservation_canceled
+  reservation_confirmed
+  system
+}
+
+model Notification {
+  id            Int                       @id @default(autoincrement())
+  recipientId   Int                       @map("recipient_id")
+  recipientType NotificationRecipientType @map("recipient_type")
+  category      NotificationCategory
+  title         String?                   @db.VarChar(255)
+  body          String?                   @db.VarChar(255)
+  isRead        Boolean                   @default(false) @map("is_read")
+  readAt        DateTime?                 @map("read_at")
+  createdAt     DateTime                  @default(now()) @map("created_at")
+
+  @@map("notification")
+}
+
+enum FavoriteTargetType {
+  menu
+  shop
+}
+
+model Favorite {
+  id         Int                @id @default(autoincrement())
+  targetId   Int                @map("target_id")
+  userId     Int                @map("user_id")
+  targetType FavoriteTargetType @map("target_type")
+
+  @@map("favorite")
+}

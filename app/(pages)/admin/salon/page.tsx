@@ -5,13 +5,13 @@ import Link from "next/link";
 import { useSalonStore } from "./_store/useSalonStore";
 import { useSearchParams, useRouter } from "next/navigation";
 import CommonToast from "@/components/common/toast/CommonToast";
+import { CATEGORY_TABS, CategoryKey } from "@/shared/categories";
 
-type SalonType = "ヘア" | "ネイル" | "まつ毛" | "リラク" | "エステ";
 type Status = "有効" | "停止";
 
 type Salon = {
   id: string;
-  types: SalonType[];
+  types: CategoryKey[];
   name: string;
   status: Status;
 };
@@ -21,7 +21,7 @@ export default function SalonListPage() {
   const [inputFilters, setInputFilters] = useState({
     id: "",
     name: "",
-    types: [] as SalonType[],
+    types: [] as CategoryKey[],
     status: "すべて" as "すべて" | Status,
   });
 
@@ -123,16 +123,16 @@ export default function SalonListPage() {
               <div className="field">
                 <label className="field-label">サロン種別</label>
                 <div className="flex gap-x-6 gap-y-3 pt-2 text-m-medium font-medium">
-                  {["ヘア", "ネイル", "まつ毛", "リラク", "エステ"].map((t) => (
+                  {CATEGORY_TABS.map((t) => (
                     <label key={t} className="flex items-center gap-1">
                       <input
                         type="checkbox"
-                        checked={inputFilters.types.includes(t as SalonType)}
+                        checked={inputFilters.types.includes(t)}
                         onChange={(e) =>
                           setInputFilters({
                             ...inputFilters,
                             types: e.target.checked
-                              ? [...inputFilters.types, t as SalonType]
+                              ? [...inputFilters.types, t]
                               : inputFilters.types.filter((x) => x !== t),
                           })
                         }

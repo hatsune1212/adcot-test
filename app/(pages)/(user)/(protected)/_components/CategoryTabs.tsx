@@ -1,5 +1,5 @@
 import styles from "./CategoryTabs.module.css";
-import { CategoryKey } from "./categories";
+import { CategoryKey } from "@/shared/categories";
 
 type Props = {
   selected: CategoryKey;

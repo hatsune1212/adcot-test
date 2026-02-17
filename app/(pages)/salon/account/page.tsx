@@ -5,15 +5,14 @@ import { useRouter } from "next/navigation";
 import { useSalonStore } from "../../admin/salon/_store/useSalonStore";
 import CommonCloseConf from "@/components/common/modal/CommonCloseConf";
 import CommonErrorModal from "@/components/common/modal/CommonErrorModal";
-
-type SalonType = "ヘア" | "ネイル" | "まつ毛" | "リラク" | "エステ";
+import { CategoryKey } from "@/shared/categories";
 
 type SalonAccountForm = {
   id: string;
   name: string;
   email: string;
   phone: string;
-  types: SalonType[];
+  types: CategoryKey[];
 };
 
 export default function SalonAccountPage() {

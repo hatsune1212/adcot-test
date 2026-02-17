@@ -5,8 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useSalonStore } from "../_store/useSalonStore";
 import CommonCloseConf from "@/components/common/modal/CommonCloseConf";
 import CommonDeleteConf from "@/components/common/modal/CommonDeleteConf";
+import { CATEGORY_TABS, CategoryKey } from "@/shared/categories";
 
-type SalonType = "ヘア" | "ネイル" | "まつ毛" | "リラク" | "エステ";
 type Status = "有効" | "停止";
 
 type SalonForm = {
@@ -15,7 +15,7 @@ type SalonForm = {
   name: string;
   email: string;
   phone: string;
-  types: SalonType[];
+  types: CategoryKey[];
   adminMemo: string;
 };
 
@@ -60,7 +60,7 @@ export default function SalonRegisterPage() {
     if (salon) setForm(salon);
   }, [salonId]);
 
-  const toggleType = (type: SalonType) => {
+  const toggleType = (type: CategoryKey) => {
     setDirty(true);
     setForm((prev) => ({
       ...prev,
@@ -173,9 +173,7 @@ export default function SalonRegisterPage() {
 
           <div className="pl-2 text-m-medium text-gray-600">業態選択</div>
           <div className="flex gap-3 flex-wrap">
-            {(
-              ["ヘア", "ネイル", "まつ毛", "リラク", "エステ"] as SalonType[]
-            ).map((t) => (
+            {CATEGORY_TABS.map((t) => (
               <button
                 key={t}
                 type="button"
