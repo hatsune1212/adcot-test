@@ -1,4 +1,5 @@
 import { ReservedStatus } from "@prisma/client";
+import { CategoryKey } from "@/shared/categories";
 
 export type SalonReservationListItem = {
   id: number;
@@ -84,4 +85,31 @@ export type SetMenuDetail = {
   notice: string | null;
   tags: string[];
   images: string[];
+};
+
+export type SalonNoticeCategory = "新規予約" | "キャンセル" | "システム";
+
+export type SalonNoticeListItem = {
+  id: number;
+  category: SalonNoticeCategory;
+  title: string;
+  receivedAt: string;
+  readStatus: "未読" | "既読";
+};
+
+export type SalonNoticeDetail = {
+  id: number;
+  category: SalonNoticeCategory;
+  title: string;
+  body: string;
+  receivedAt: string;
+  readStatus: "未読" | "既読";
+};
+
+export type SalonAccountDetail = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  types: CategoryKey[];
 };

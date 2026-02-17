@@ -21,6 +21,8 @@ const STATUS_CLASS: Record<Status, string> = {
   来店済: "status-done",
 };
 
+const formatReservationId = (id: number) => `R${String(id).padStart(6, "0")}`;
+
 const startOfDay = (d: Date) => {
   const x = new Date(d);
   x.setHours(0, 0, 0, 0);
@@ -111,7 +113,12 @@ export default function ReservationListPage() {
     if (!searched) return baseList;
 
     return baseList.filter((r) => {
-      if (filters.id && !String(r.id).includes(filters.id)) return false;
+      if (
+        filters.id &&
+        !String(r.id).includes(filters.id) &&
+        !formatReservationId(r.id).includes(filters.id)
+      )
+        return false;
 
       if (
         filters.customerName &&
@@ -334,7 +341,9 @@ export default function ReservationListPage() {
                       gridTemplateColumns: "120px 3fr 1fr 240px 100px 80px",
                     }}
                   >
-                    <div className="text-m-medium">{r.id}</div>
+                    <div className="text-m-medium">
+                      {formatReservationId(r.id)}
+                    </div>
                     <div className="text-m-medium text-gray-500">{r.type}</div>
                     <div className="text-m-medium">{r.customerName}</div>
 

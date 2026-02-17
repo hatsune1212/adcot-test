@@ -1,35 +1,53 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useNoticeStore } from "../_store/useNoticeStore";
-export type Category = "新規予約" | "キャンセル";
-
-const NOTICE_DETAIL: {
-  id: string;
-  category: Category;
-  title: string;
-  body: string;
-} = {
-  id: "N1",
-  category: "キャンセル",
-  title: "メッセージタイトル ...",
-  body: "メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文メッセージ本文 ...",
-};
+import {
+  getSalonNoticeDetail,
+  setSalonNoticeReadStatus,
+} from "@/actions/salon/notice";
+import type { SalonNoticeDetail } from "@/actions/salon/types";
 
 export default function NoticeDetailPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const noticeId = searchParams.get("id");
-  const markAsUnread = useNoticeStore((s) => s.markAsUnread);
-  const categoryParam = searchParams.get("category") as Category | null;
-  const markAsRead = useNoticeStore((s) => s.markAsRead);
+  const [notice, setNotice] = useState<SalonNoticeDetail | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!noticeId) return;
+    if (!noticeId) {
+      setLoading(false);
+      return;
+    }
 
-    markAsRead(noticeId);
-  }, [noticeId, markAsRead]);
+    const id = Number(noticeId);
+    if (!Number.isInteger(id) || id <= 0) {
+      setLoading(false);
+      alert("お知らせIDが不正です。");
+      return;
+    }
+
+    const load = async () => {
+      setLoading(true);
+      const response = await getSalonNoticeDetail(id);
+      setLoading(false);
+      if (response.code !== 200 || !response.data) {
+        alert(response.message ?? "お知らせの取得に失敗しました。");
+        return;
+      }
+      setNotice(response.data);
+
+      if (response.data.readStatus === "未読") {
+        await setSalonNoticeReadStatus([id], true);
+        setNotice((prev) =>
+          prev ? { ...prev, readStatus: "既読" } : prev,
+        );
+      }
+    };
+
+    load();
+  }, [noticeId]);
 
   return (
     <div className="page-content gap-6">
@@ -40,7 +58,7 @@ export default function NoticeDetailPage() {
         </div>
 
         <div className="tag rounded-md px-5 py-3 text-black text-[12px] font-medium">
-          {categoryParam ?? "―"}
+          {notice?.category ?? "―"}
         </div>
       </div>
 
@@ -51,7 +69,7 @@ export default function NoticeDetailPage() {
             <div className="text-m-bold">メッセージタイトル</div>
           </div>
           <div className="text-m-medium leading-relaxed px-5">
-            {NOTICE_DETAIL.title}
+            {loading ? "読み込み中..." : notice?.title ?? "—"}
           </div>
         </div>
 
@@ -61,7 +79,7 @@ export default function NoticeDetailPage() {
             <div className="text-m-bold">メッセージ内容</div>
           </div>
           <div className="text-m-medium leading-loose whitespace-pre-line px-5">
-            {NOTICE_DETAIL.body}
+            {loading ? "読み込み中..." : notice?.body ?? "—"}
           </div>
         </div>
       </div>
@@ -70,9 +88,15 @@ export default function NoticeDetailPage() {
         <div className="flex justify-end gap-3">
           <button
             className="button-secondary"
-            onClick={() => {
+            onClick={async () => {
               if (!noticeId) return;
-              markAsUnread(noticeId);
+              const id = Number(noticeId);
+              if (!Number.isInteger(id) || id <= 0) return;
+              const response = await setSalonNoticeReadStatus([id], false);
+              if (response.code !== 200) {
+                alert(response.message ?? "お知らせの更新に失敗しました。");
+                return;
+              }
               router.push("../notice");
             }}
           >
