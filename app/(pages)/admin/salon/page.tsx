@@ -1,65 +1,73 @@
 "use client";
 
-import { useMemo, useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
 import Link from "next/link";
-import { useSalonStore } from "./_store/useSalonStore";
 import { useSearchParams, useRouter } from "next/navigation";
 import CommonToast from "@/components/common/toast/CommonToast";
 import { CATEGORY_TABS, CategoryKey } from "@/shared/categories";
+import { salons } from "@/actions/admin/salon";
+import type { SalonListItem } from "@/types/admin/salon";
 
 type Status = "有効" | "停止";
 
-type Salon = {
+type Filters = {
   id: string;
-  types: CategoryKey[];
   name: string;
-  status: Status;
+  types: CategoryKey[];
+  status: "すべて" | Status;
+};
+
+const initialFilters: Filters = {
+  id: "",
+  name: "",
+  types: [],
+  status: "すべて",
 };
 
 export default function SalonListPage() {
-  const salons = useSalonStore((s) => s.salons);
-  const [inputFilters, setInputFilters] = useState({
-    id: "",
-    name: "",
-    types: [] as CategoryKey[],
-    status: "すべて" as "すべて" | Status,
-  });
+  const [list, setList] = useState<SalonListItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const [appliedFilters, setAppliedFilters] = useState(inputFilters);
-
-  const filtered = useMemo(() => {
-    return salons.filter((s) => {
-      if (appliedFilters.id && !s.id.includes(appliedFilters.id)) return false;
-      if (appliedFilters.name && !s.name.includes(appliedFilters.name))
-        return false;
-
-      if (
-        appliedFilters.types.length > 0 &&
-        !appliedFilters.types.some((t) => s.types.includes(t))
-      )
-        return false;
-
-      if (
-        appliedFilters.status !== "すべて" &&
-        s.status !== appliedFilters.status
-      )
-        return false;
-
-      return true;
-    });
-  }, [appliedFilters, salons]);
-
+  const [inputFilters, setInputFilters] = useState<Filters>(initialFilters);
+  const [appliedFilters, setAppliedFilters] = useState<Filters>(initialFilters);
   const [page, setPage] = useState(1);
-  const PAGE_SIZE = 30;
 
-  const pageData = useMemo(() => {
-    const start = (page - 1) * PAGE_SIZE;
-    return filtered.slice(start, start + PAGE_SIZE);
-  }, [filtered, page]);
+  const fetchSalons = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const res = await salons({
+      page,
+      id: appliedFilters.id || undefined,
+      name: appliedFilters.name || undefined,
+      types:
+        appliedFilters.types.length > 0 ? appliedFilters.types : undefined,
+      status:
+        appliedFilters.status !== "すべて"
+          ? appliedFilters.status
+          : undefined,
+    });
+    setLoading(false);
+    if (res.code !== 200 || !res.data) {
+      setError(res.message ?? "取得に失敗しました");
+      setList([]);
+      setTotal(0);
+      setTotalPages(1);
+      return;
+    }
+    setList(res.data.list);
+    setTotal(res.data.total);
+    setTotalPages(res.data.totalPages);
+  }, [page, appliedFilters]);
+
+  useEffect(() => {
+    fetchSalons();
+  }, [fetchSalons]);
 
   const searchParams = useSearchParams();
   const router = useRouter();
-
   const toastType = searchParams.get("toast");
   const [toast, setToast] = useState<string | null>(null);
 
@@ -82,11 +90,14 @@ export default function SalonListPage() {
     }, 2000);
 
     return () => clearTimeout(timer);
-  }, [toastType]);
+  }, [toastType, router]);
 
   return (
     <>
       {toast && <CommonToast message={toast} onClose={() => setToast(null)} />}
+      {error && (
+        <CommonToast message={error} onClose={() => setError(null)} />
+      )}
       <div className="page-content gap-6">
         <div className="card gap-3">
           <div className="text-m-bold">詳細検索</div>
@@ -111,9 +122,9 @@ export default function SalonListPage() {
                 <input
                   className="input"
                   placeholder="サロン名を入力"
-                  value={inputFilters.id}
+                  value={inputFilters.name}
                   onChange={(e) =>
-                    setInputFilters({ ...inputFilters, id: e.target.value })
+                    setInputFilters({ ...inputFilters, name: e.target.value })
                   }
                 />
               </div>
@@ -154,7 +165,7 @@ export default function SalonListPage() {
                         onChange={() =>
                           setInputFilters({
                             ...inputFilters,
-                            status: s as any,
+                            status: s as "すべて" | Status,
                           })
                         }
                       />
@@ -178,14 +189,8 @@ export default function SalonListPage() {
             <button
               className="button-secondary px-8"
               onClick={() => {
-                const cleared = {
-                  id: "",
-                  name: "",
-                  types: [],
-                  status: "すべて" as const,
-                };
-                setInputFilters(cleared);
-                setAppliedFilters(cleared);
+                setInputFilters(initialFilters);
+                setAppliedFilters(initialFilters);
                 setPage(1);
               }}
             >
@@ -197,7 +202,7 @@ export default function SalonListPage() {
         <div className="flex items-center justify-between">
           <div className="list-title-row">
             <div className="icon-square" />
-            <h2 className="list-title">予約一覧</h2>
+            <h2 className="list-title">サロン一覧</h2>
           </div>
 
           <Link href="/admin/salon/register">
@@ -216,24 +221,32 @@ export default function SalonListPage() {
 
           <div className="section-divider--tight" />
 
-          {filtered.map((s) => (
-            <div key={s.id}>
-              <div className="grid grid-cols-[150px_250px_1fr_130px_110px] text-s-medium items-center py-3">
-                <div className="text-m-medium pl-5">{s.id}</div>
-                <div className="text-m-medium">{s.types.join(" / ")}</div>
-                <div className="text-m-medium truncate">{s.name}</div>
-                <div className="text-m-medium">{s.status}</div>
-                <Link href={`/admin/salon/register?id=${s.id}`}>
-                  <button className="button-secondary button-xs">詳細</button>
-                </Link>
-              </div>
-              <div className="section-divider--normal" />
+          {loading ? (
+            <div className="py-8 text-center text-m-medium text-gray-500">
+              読み込み中...
             </div>
-          ))}
+          ) : (
+            list.map((s) => (
+              <div key={s.id}>
+                <div className="grid grid-cols-[150px_250px_1fr_130px_110px] text-s-medium items-center py-3">
+                  <div className="text-m-medium pl-5">{s.displayId}</div>
+                  <div className="text-m-medium">{s.types.join(" / ")}</div>
+                  <div className="text-m-medium truncate">{s.name}</div>
+                  <div className="text-m-medium">{s.status}</div>
+                  <Link href={`/admin/salon/register?id=${s.displayId}`}>
+                    <button className="button-secondary button-xs">
+                      詳細
+                    </button>
+                  </Link>
+                </div>
+                <div className="section-divider--normal" />
+              </div>
+            ))
+          )}
         </div>
 
         <div className="pagination">
-          {[1, 2, 3, 4].map((p) => (
+          {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
             <button
               key={p}
               onClick={() => setPage(p)}

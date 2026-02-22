@@ -150,23 +150,23 @@ enum Prefecture {
 }
 
 model User {
-  id             Int          @id @default(autoincrement())
-  email          String?      @db.VarChar(255)
-  password       String?      @db.VarChar(255)
-  firstName      String?      @db.VarChar(40) @map("first_name")
-  familyName     String?      @db.VarChar(40) @map("family_name")
-  firstNameKana  String?      @db.VarChar(40) @map("first_name_kana")
-  familyNameKana String?      @db.VarChar(40) @map("family_name_kana")
-  birthday       DateTime?    @db.Date
+  id             Int            @id @default(autoincrement())
+  email          String?        @db.VarChar(255)
+  password       String?        @db.VarChar(255)
+  firstName      String?        @db.VarChar(40) @map("first_name")
+  familyName     String?        @db.VarChar(40) @map("family_name")
+  firstNameKana  String?        @db.VarChar(40) @map("first_name_kana")
+  familyNameKana String?        @db.VarChar(40) @map("family_name_kana")
+  birthday       DateTime?      @db.Date
   gender         Gender?
-  tel            String?      @db.VarChar(13)
-  paymentMethod  PaymentMethod?
-  createdAt      DateTime     @default(now()) @map("created_at")
-  updatedAt      DateTime     @updatedAt @map("updated_at")
-  lastLoginAt    DateTime?    @map("last_login_at")
-  emailVerifiedAt DateTime?   @map("email_verified_at")
+  tel            String?        @db.VarChar(13)
+  paymentMethod  PaymentMethod? @map ("payment_method")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+  lastLoginAt    DateTime?      @map("last_login_at")
+  emailVerifiedAt DateTime?     @map("email_verified_at")
   provider       AuthProvider?
-  status         UserStatus   @default(active)
+  status         UserStatus     @default(active)
 
   authorizationCodes AuthorizationCode[]
   reserveds          Reserved[]
@@ -274,9 +274,9 @@ model Reserved {
   price          Int
   createdAt      DateTime       @default(now()) @map("created_at")
 
-  menuSet MenuSet @relation(fields: [menuSetId], references: [id])
-  user    User    @relation(fields: [userId], references: [id])
-  shop    Shop    @relation(fields: [shopId], references: [id])
+  menuSet MenuSet  @relation(fields: [menuSetId], references: [id])
+  user    User     @relation(fields: [userId], references: [id])
+  shop    Shop     @relation(fields: [shopId], references: [id])
 
   @@map("reserved")
 }

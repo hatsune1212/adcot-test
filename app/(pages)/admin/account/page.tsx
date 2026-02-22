@@ -1,49 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import CommonCloseConf from "@/components/common/modal/CommonCloseConf";
 import CommonErrorModal from "@/components/common/modal/CommonErrorModal";
-
-const ADMIN_ACCOUNT = {
-  id: "M0000001",
-  isActive: true,
-  name: "山田太郎",
-  email: "admin@adcot.jp",
-};
+import { getAdminAccount, saveAdminAccount } from "@/actions/admin/account";
 
 export default function AdminAccountPage() {
   const router = useRouter();
 
-  const [isActive, setIsActive] = useState(ADMIN_ACCOUNT.isActive);
-  const [name, setName] = useState(ADMIN_ACCOUNT.name);
-  const [email, setEmail] = useState(ADMIN_ACCOUNT.email);
+  const [loading, setLoading] = useState(true);
+  const [adminId, setAdminId] = useState("");
+  const [isActive, setIsActive] = useState(true);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
 
   const [password, setPassword] = useState("");
   const [passwordConfirm, setPasswordConfirm] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showPasswordConfirm, setShowPasswordConfirm] = useState(false);
-
-  const handleSave = () => {
-    if (password && password !== passwordConfirm) {
-      showError(["パスワードが一致しません"]);
-      return;
-    }
-
-    console.log({
-      id: ADMIN_ACCOUNT.id,
-      isActive,
-      name,
-      email,
-      password: password || undefined,
-    });
-    sessionStorage.setItem(
-      "toast",
-      JSON.stringify({ message: "保存しました" }),
-    );
-    router.push("/admin/reservation");
-  };
 
   const [dirty, setDirty] = useState(false);
   const [openCloseConf, setOpenCloseConf] = useState(false);
@@ -56,6 +32,54 @@ export default function AdminAccountPage() {
     setOpenErrorModal(true);
   };
 
+  useEffect(() => {
+    const load = async () => {
+      setLoading(true);
+      const response = await getAdminAccount();
+      setLoading(false);
+      if (response.code !== 200 || !response.data) {
+        showError([
+          response.message ?? "アカウント情報の取得に失敗しました。",
+        ]);
+        return;
+      }
+      setAdminId(response.data.id);
+      setIsActive(response.data.isActive);
+      setName(response.data.name);
+      setEmail(response.data.email);
+    };
+
+    load();
+  }, []);
+
+  const handleSave = async () => {
+    if (password && password !== passwordConfirm) {
+      showError(["パスワードが一致しません"]);
+      return;
+    }
+
+    const response = await saveAdminAccount({
+      name,
+      email,
+      isActive,
+      password: password || undefined,
+    });
+
+    if (response.code !== 200) {
+      showError([response.message ?? "保存に失敗しました。"]);
+      return;
+    }
+
+    setDirty(false);
+    setPassword("");
+    setPasswordConfirm("");
+    sessionStorage.setItem(
+      "toast",
+      JSON.stringify({ message: "保存しました" }),
+    );
+    router.push("/admin/reservation");
+  };
+
   return (
     <div className="page-content gap-6">
       <div className="list-title-row">
@@ -66,7 +90,9 @@ export default function AdminAccountPage() {
       <div className="card gap-8 p-8">
         <div className="grid grid-cols-[200px_1fr] items-center">
           <div className="text-m-medium">管理者ID</div>
-          <div className="text-m-medium">{ADMIN_ACCOUNT.id}</div>
+          <div className="text-m-medium">
+            {loading ? "読み込み中..." : adminId}
+          </div>
         </div>
 
         <div className="grid grid-cols-[200px_1fr] items-center">

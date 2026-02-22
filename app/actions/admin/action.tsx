@@ -8,6 +8,7 @@ import bcrypt from "bcryptjs";
 import { hasPermission } from "@/utils/authMiddleware";
 import { Prisma, PrismaClient, Role } from "@prisma/client";
 
+
 export const adminLogin = async (
   email: string,
   password: string,
@@ -85,18 +86,4 @@ export const adminLogin = async (
   };
 };
 
-export const reservations = async () // 検索条件とか
-: Promise<AdcotResponse<never>> => {
-  if (!(await hasPermission([Role.SuperAdmin]))) {
-    return {
-      code: 401,
-      data: null,
-      message: "Permission denied",
-    };
-  }
-  return {
-    code: 200,
-    data: null,
-    message: null,
-  };
-};
+

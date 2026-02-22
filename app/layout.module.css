@@ -5,7 +5,7 @@
   display: flex;
   flex-direction: column;
   background: var(--background);
-  color: var(--foreground);
+  color: #000000;
 }
 
 .main {

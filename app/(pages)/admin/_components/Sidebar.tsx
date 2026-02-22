@@ -29,7 +29,7 @@ export default function Sidebar() {
 
         {/* 推移先未定 */}
         <div className={styles.group}>
-          <Link href="" className={styles.groupHeader}>
+          <Link href="/admin/account" className={styles.groupHeader}>
             <div className={styles.groupLeft}>
               <div className="icon-square" />
               <div />
