@@ -1,0 +1,131 @@
+"use server";
+
+import { PrismaClient, AuthUserType } from "@prisma/client";
+import bcrypt from "bcryptjs";
+import crypto from "node:crypto";
+import { AdcotResponse } from "../Response";
+
+const prisma = new PrismaClient();
+
+const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
+const PASSWORD_MIN = 8;
+const PASSWORD_MAX = 64;
+const ALLOWED_PASSWORD_CHARS =
+  /^[A-Za-z0-9!"#$%&()*+,\-./:;<=>?@[\]\\^_`{|}~]+$/;
+const ALLOWED_PASSWORD_SYMBOLS = /[!"#$%&()*+,\-./:;<=>?@[\]\\^_`{|}~]/;
+
+const isValidPassword = (password: string) => {
+  if (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX) {
+    return false;
+  }
+  if (!ALLOWED_PASSWORD_CHARS.test(password)) {
+    return false;
+  }
+  const hasLetter = /[A-Za-z]/.test(password);
+  const hasNumber = /[0-9]/.test(password);
+  const hasSymbol = ALLOWED_PASSWORD_SYMBOLS.test(password);
+  return hasLetter && hasNumber && hasSymbol;
+};
+
+export const requestAdminPasswordReset = async (
+  email: string,
+): Promise<AdcotResponse<{ token?: string }>> => {
+  const normalized = email.trim();
+  if (!normalized) {
+    return {
+      code: 400,
+      data: null,
+      message: "メールアドレスを入力してください。",
+    };
+  }
+
+  const admin = await prisma.admin.findFirst({
+    where: { email: normalized, available: true },
+  });
+
+  if (!admin) {
+    return {
+      code: 404,
+      data: null,
+      message: "該当する管理者が見つかりませんでした。",
+    };
+  }
+
+  const token = crypto.randomBytes(32).toString("hex");
+  const expireAt = new Date(Date.now() + RESET_TOKEN_TTL_MS);
+
+  await prisma.passwordResetToken.create({
+    data: {
+      authUserId: admin.id,
+      authUserType: AuthUserType.admin,
+      token,
+      expireAt,
+    },
+  });
+
+  return {
+    code: 200,
+    data: {
+      token: process.env.NODE_ENV !== "production" ? token : undefined,
+    },
+    message: null,
+  };
+};
+
+export const resetAdminPassword = async (
+  token: string,
+  newPassword: string,
+): Promise<AdcotResponse<never>> => {
+  const normalizedToken = token.trim();
+  if (!normalizedToken) {
+    return {
+      code: 400,
+      data: null,
+      message: "再設定リンクが無効です。",
+    };
+  }
+
+  if (!isValidPassword(newPassword)) {
+    return {
+      code: 400,
+      data: null,
+      message: "パスワードは英字・数字・記号を含む8〜64桁で入力してください。",
+    };
+  }
+
+  const resetToken = await prisma.passwordResetToken.findFirst({
+    where: {
+      token: normalizedToken,
+      authUserType: AuthUserType.admin,
+      used: false,
+      expireAt: { gt: new Date() },
+    },
+  });
+
+  if (!resetToken) {
+    return {
+      code: 400,
+      data: null,
+      message: "再設定リンクが無効か期限切れです。",
+    };
+  }
+
+  const hashed = await bcrypt.hash(newPassword, 10);
+
+  await prisma.$transaction([
+    prisma.admin.update({
+      where: { id: resetToken.authUserId },
+      data: { password: hashed },
+    }),
+    prisma.passwordResetToken.update({
+      where: { id: resetToken.id },
+      data: { used: true },
+    }),
+  ]);
+
+  return {
+    code: 200,
+    data: null,
+    message: null,
+  };
+};

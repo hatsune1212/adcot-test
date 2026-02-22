@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import CommonToast from "@/components/common/toast/CommonToast";
-import { CATEGORY_MENUS } from "@/shared/categories";
-
+import { CATEGORY_MENUS, type CategoryKey } from "@/shared/categories";
+import { getSalonAccount } from "@/actions/salon/account";
 import {
   getSalonMenuDetail,
   saveSalonMenu,
@@ -92,6 +92,7 @@ export default function MenuRegisterPage() {
   // DnD
   const [dragIndex, setDragIndex] = useState<number | null>(null);
 
+  const [shopCategories, setShopCategories] = useState<CategoryKey[]>([]);
   const [openCloseConf, setOpenCloseConf] = useState(false);
   const [openDeleteConf, setOpenDeleteConf] = useState(false);
   const [errorMessages, setErrorMessages] = useState<string[]>([]);
@@ -174,7 +175,26 @@ export default function MenuRegisterPage() {
 
   const initializedRef = useRef(false);
 
-  const MENU_TAG_GROUPS = CATEGORY_MENUS;
+  useEffect(() => {
+    const load = async () => {
+      const response = await getSalonAccount();
+      if (response.code === 200 && response.data) {
+        setShopCategories(response.data.types);
+      }
+    };
+    load();
+  }, []);
+
+  const MENU_TAG_GROUPS = useMemo(() => {
+    if (shopCategories.length === 0) {
+      return CATEGORY_MENUS;
+    }
+    return Object.fromEntries(
+      Object.entries(CATEGORY_MENUS).filter(([key]) =>
+        shopCategories.includes(key as CategoryKey),
+      ),
+    ) as Record<CategoryKey, string[]>;
+  }, [shopCategories]);
 
   useEffect(() => {
     if (!isEdit || menuId == null) return;

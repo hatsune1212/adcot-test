@@ -1,11 +1,36 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { requestAdminPasswordReset } from "@/actions/admin/password";
 
 export default function PasswordResetPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const type = searchParams.get("type") ?? "salon";
+  const [email, setEmail] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const onSubmit = async () => {
+    if (!email) {
+      alert("メールアドレスを入力してください。");
+      return;
+    }
+
+    setLoading(true);
+    const response = await requestAdminPasswordReset(email);
+    setLoading(false);
+
+    if (response.code !== 200) {
+      alert(response.message ?? "送信に失敗しました。");
+      return;
+    }
+
+    const token = response.data?.token;
+    if (token) {
+      router.push(`/admin/password/forget?token=${token}&type=admin`);
+    } else {
+      alert("パスワード再設定リンクを送信しました。");
+    }
+  };
 
   return (
     <div>
@@ -24,12 +49,18 @@ export default function PasswordResetPage() {
       <div className="space-y-4">
         <div className="field">
           <label className="field-label">ログインID / メールアドレス</label>
-          <input className="input h-11 w-full" />
+          <input
+            className="input h-11 w-full"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
         </div>
         <div className="pt-2 flex justify-center">
           <button
             className="square-button px-12 py-2.5 text-[13px] font-medium"
-            onClick={() => router.push(`/admin/password/forget?type=${type}`)} //送信：遷移なし(今は設計上あり)
+            disabled={loading || email.length === 0}
+            onClick={onSubmit}
           >
             送信
           </button>

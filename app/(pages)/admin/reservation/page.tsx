@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { reservations } from "@/actions/admin/action";
-import type { ReservationListItem } from "@/types/reservation";
+import { reservations } from "@/actions/admin/reservation";
+import type { ReservationListItem } from "@/types/admin/reservation";
 import CommonToast from "../../../components/common/toast/CommonToast";
 
 const TABS = ["本日の予約", "先週の予約", "今週の予約", "来週の予約"] as const;

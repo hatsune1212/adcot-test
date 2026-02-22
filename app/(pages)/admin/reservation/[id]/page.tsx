@@ -2,8 +2,8 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { getReservationById } from "@/actions/admin/action";
-import type { ReservationDetail } from "@/types/reservation";
+import { getReservationById } from "@/actions/admin/reservation";
+import type { ReservationDetail } from "@/types/admin/reservation";
 
 type Status = "キャンセル" | "予約確定" | "来店済";
 
