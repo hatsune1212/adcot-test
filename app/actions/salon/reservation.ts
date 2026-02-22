@@ -22,7 +22,14 @@ export const reservations = async (): Promise<
   }
 
   const rows = await prisma.reserved.findMany({
-    where: { shopId },
+    where: {
+      menuSet: {
+        OR: [
+          { mainMenu: { shopId } },
+          { setMenu: { shopId } },
+        ],
+      },
+    },
     include: {
       user: true,
       menuSet: {
@@ -54,9 +61,9 @@ export const reservations = async (): Promise<
     );
 
     const type =
-      row.shopId === row.menuSet.mainMenu.shopId
+      shopId === row.menuSet.mainMenu.shopId
         ? "メイン予約"
-        : row.shopId === row.menuSet.setMenu.shopId
+        : shopId === row.menuSet.setMenu.shopId
           ? "セット予約"
           : "予約";
 
@@ -102,7 +109,12 @@ export const getSalonReservationDetail = async (
   const reserved = await prisma.reserved.findFirst({
     where: {
       id: reservationId,
-      shopId,
+      menuSet: {
+        OR: [
+          { mainMenu: { shopId } },
+          { setMenu: { shopId } },
+        ],
+      },
     },
     include: {
       user: true,
@@ -141,9 +153,9 @@ export const getSalonReservationDetail = async (
   );
 
   const type =
-    reserved.shopId === reserved.menuSet.mainMenu.shopId
+    shopId === reserved.menuSet.mainMenu.shopId
       ? "メイン予約"
-      : reserved.shopId === reserved.menuSet.setMenu.shopId
+      : shopId === reserved.menuSet.setMenu.shopId
         ? "セット予約"
         : "予約";
 
