@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE `shop` ADD COLUMN `url` VARCHAR(255) NULL;

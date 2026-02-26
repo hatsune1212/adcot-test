@@ -13,6 +13,7 @@ export type SalonBasicSetting = {
   address: string | null;
   tel: string | null;
   paymentMethod: PaymentMethod | null;
+  url: string | null;
   equipment: string | null;
   picture: string | null;
   station: { name: string; distance: string }[];
@@ -69,6 +70,7 @@ export const getSalonBasicSetting = async (): Promise<
       address: shop.address ?? null,
       tel: shop.tel ?? null,
       paymentMethod: shop.paymentMethod ?? null,
+      url: shop.url ?? null,
       equipment: shop.equipment ?? null,
       picture: shop.picture ?? null,
       station: normalizeStations(shop.station),
@@ -87,6 +89,7 @@ export const saveSalonBasicSetting = async (data: {
   address: string | null;
   tel: string | null;
   paymentMethod: PaymentMethod | null;
+  url: string | null;
   equipment: string | null;
   picture: string | null;
   station: { name: string; distance: string }[];
@@ -112,9 +115,10 @@ export const saveSalonBasicSetting = async (data: {
       address: data.address ?? null,
       tel: data.tel ?? null,
       paymentMethod: data.paymentMethod ?? null,
+      url: data.url ?? null,
       equipment: data.equipment ?? null,
       picture: data.picture ?? null,
-      station: data.station.length > 0 ? data.station : null,
+      station: data.station.length > 0 ? data.station as any : null,
       description: data.description ?? null,
       precaution: data.precaution ?? null,
     },
