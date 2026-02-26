@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import Image from "next/image";
 import CommonErrorModal from "@/components/common/modal/CommonErrorModal";
 import CommonToast from "@/components/common/toast/CommonToast";
 
@@ -44,46 +45,80 @@ export default function AuthenticationPage() {
 
   return (
     <>
-      <div className="page-root">
-        <div className="page-inner">
-          <div className="page-content">
-            <h1 className="text-m-bold">認証コード確認</h1>
-            <div className="section-divider--tight" />
-
-            <div className="card space-y-2">
-              <p className="text-s-medium text-center font-gray-600">
-                以下のメールアドレスに認証コードを送信しました。
-                <br />
-                認証コードを入力して「次へ」へおすすみください。
-              </p>
-
-              <div className="field">
-                <p className="text-m-bold">メールアドレス / ログインID</p>
-                <p className="text-m-medium px-4">{email}</p>
-              </div>
-
-              <div className="field">
-                <label className="text-m-bold">認証コード</label>
-                <input
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  className="input"
-                  placeholder="認証コードを入力"
-                />
-              </div>
-
-              <button
-                type="button"
-                className="button-secondary mt-2"
-                onClick={handleResend}
-              >
-                認証コードを再送信
-              </button>
+      <div className="page-root min-h-screen bg-[#FFFCF5] flex flex-col">
+        <div className="page-inner flex-1 flex flex-col pb-0">
+          <div className="page-content account-create-page gap-10 flex-1 pb-28">
+            {/* ロゴ */}
+            <div className="rounded-md flex items-center justify-center h-18 text-m-medium">
+              <Image
+                src="/images/user/adcot_logo.png"
+                alt="adcot ロゴ"
+                width={200}
+                height={40}
+                className="object-contain"
+              />
             </div>
 
-            <button className="button-primary w-full" onClick={handleNext}>
-              次へ
-            </button>
+            {/* 認証コード入力カード（Step3 と同系統デザイン） */}
+            <div className="card space-y-3 max-w-[360px] mx-auto">
+              <div className="field">
+                <div className="header-row justify-center flex-col gap-5 text-center">
+                  <Image
+                    src="/images/user/account-icon3.png"
+                    alt=""
+                    width={40}
+                    height={40}
+                    className="object-contain"
+                  />
+                  <label className="account-step-title">
+                    認証コード確認
+                  </label>
+                </div>
+                <p className="text-center text-[#4E4E4E] font-normal text-[13px]">
+                {email}に送信された認証コードを入力してください
+                </p>
+                <div className="mt-4">
+                  <input
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    className="input w-full tracking-[0.2em]"
+                    placeholder="認証コードを入力"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  className="w-full mt-3 text-[#008ACF]"
+                  onClick={handleResend}
+                >
+                  認証コードを再度送信する
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+        {/* 下部ボタンエリア（confirm と同様のスタイル） */}
+        <div className="fixed inset-x-0 bottom-0">
+          <div className="bg-white">
+            <div className="max-w-lg mx-auto px-4 pt-4 pb-6">
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => router.back()}
+                  className="flex-1 text-m-bold py-3 rounded-[24px] border border-[#008ACF] text-[#008ACF] bg-white"
+                >
+                  戻る
+                </button>
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  className="flex-1 text-m-bold py-3 rounded-[24px] border bg-[#008ACF] border-[#008ACF] text-white"
+                >
+                  次へ
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>

@@ -40,7 +40,7 @@ export default function LoginPage() {
 
   return (
     <>
-      <div className="page-root">
+      <div className="page-root min-h-screen bg-[#FFFCF5]">
         <div className="page-inner">
           <div className="page-content gap-5">
             <div className="card gap-6">
