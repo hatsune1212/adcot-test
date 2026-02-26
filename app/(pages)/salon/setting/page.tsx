@@ -44,6 +44,7 @@ export default function SalonBasicSettingPage() {
   const [address, setAddress] = useState("");
   const [tel, setTel] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | "">("");
+  const [url, setUrl] = useState("")
   const [equipment, setEquipment] = useState("");
   const [picture, setPicture] = useState("");
   const [images, setImages] = useState<SalonImage[]>([]);
@@ -143,6 +144,7 @@ export default function SalonBasicSettingPage() {
       setAddress(response.data.address ?? "");
       setTel(response.data.tel ?? "");
       setPaymentMethod(response.data.paymentMethod ?? "");
+      setUrl(response.data.url ?? "");
       setEquipment(response.data.equipment ?? "");
       setPicture(response.data.picture ?? "");
       if (response.data.picture) {
@@ -451,6 +453,16 @@ export default function SalonBasicSettingPage() {
           </div>
 
           <div className="grid grid-cols-[200px_1fr] items-center">
+            <div className="text-gray-600">会社HPのURL</div>
+            <input
+              className="input"
+              placeholder="会社HPのURLを入力"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+            />
+          </div>
+
+          <div className="grid grid-cols-[200px_1fr] items-center">
             <div className="text-gray-600">設備など</div>
             <input
               className="input"
@@ -579,6 +591,7 @@ export default function SalonBasicSettingPage() {
                 address: address.trim() || null,
                 tel: tel.trim() || null,
                 paymentMethod: paymentMethod || null,
+                url: url.trim() || null,
                 equipment: equipment.trim() || null,
                 picture: images[0]?.file?.name || picture.trim() || null,
                 station: stations.filter(
