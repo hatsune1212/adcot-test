@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import CommonToast from "@/components/common/toast/CommonToast";
 import { CATEGORY_MENUS, type CategoryKey } from "@/shared/categories";
@@ -65,7 +65,7 @@ const parseDurationMin = (value: string) => {
 
 const sanitizeNumberInput = (value: string) => value.replace(/[^\d]/g, "");
 
-export default function MenuRegisterPage() {
+function MenuRegisterContent() {
   const router = useRouter();
   const params = useSearchParams();
 
@@ -737,4 +737,12 @@ export default function MenuRegisterPage() {
       </div>
     </>
   );
+}
+
+export default function MenuRegisterPage() {
+  return (
+    <Suspense fallback={<div className="text-center p-10">Loading...</div>}>
+      <MenuRegisterContent />
+    </Suspense>
+  )
 }

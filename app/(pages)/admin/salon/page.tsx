@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, useEffect } from "react";
+import { useCallback, useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import CommonToast from "@/components/common/toast/CommonToast";
@@ -24,7 +24,7 @@ const initialFilters: Filters = {
   status: "すべて",
 };
 
-export default function SalonListPage() {
+function SalonListContent() {
   const [list, setList] = useState<SalonListItem[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -259,4 +259,13 @@ export default function SalonListPage() {
       </div>
     </>
   );
+}
+
+export default function SalonListPage() {
+  return (
+    // prob change the fallback
+    <Suspense fallback={<div className="text-center p-10">Loading...</div>}>
+      <SalonListContent />
+    </Suspense>
+  )
 }

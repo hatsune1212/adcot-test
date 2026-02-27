@@ -2,11 +2,11 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import CommonPWDone from "@/components/common/modal/CommonPWDone";
 import { resetAdminPassword } from "@/actions/admin/password";
 
-export default function PasswordSettingPage() {
+function PasswordSettingForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get("token") ?? "";
@@ -117,4 +117,13 @@ export default function PasswordSettingPage() {
       </div>
     </div>
   );
+}
+
+export default function PasswordSettingPage() {
+  return (
+    // prob change the fallback
+    <Suspense fallback={<div className="text-center p-10">Loading...</div>}>
+      <PasswordSettingForm />
+    </Suspense>
+  )
 }

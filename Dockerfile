@@ -21,8 +21,10 @@ RUN apt install -y vim
 FROM base as build
 
 COPY package.json package-lock.json ./
+COPY package.json package-lock.json ./
 RUN npm install --include=dev
 
+COPY . .
 COPY . .
 
 RUN npm run build
@@ -39,7 +41,7 @@ RUN apt update \
 COPY --from=build /var/www/package.json /var/www/package-lock.json ./
 COPY --from=build /var/www/node_modules ./node_modules
 COPY --from=build /var/www/.next ./.next
-# COPY --from=build /var/www/prisma ./prisma
+COPY --from=build /var/www/app/prisma ./prisma
 COPY --from=build /var/www/public ./public
 
 COPY docker-entrypoint.sh /var/www/

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import CommonCloseConf from "@/components/common/modal/CommonCloseConf";
@@ -36,7 +36,7 @@ const initialForm: SalonForm = {
   adminMemo: "",
 };
 
-export default function SalonRegisterPage() {
+function SalonRegisterForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const salonId = searchParams.get("id");
@@ -307,4 +307,13 @@ export default function SalonRegisterPage() {
       )}
     </div>
   );
+}
+
+export default function SalonRegisterPage() {
+  return (
+    // prob change the fallback
+    <Suspense fallback={<div className="text-center p-10">Loading...</div>}>
+      <SalonRegisterForm />
+    </Suspense>
+  )
 }

@@ -1,11 +1,11 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import CommonErrorModal from "@/components/common/modal/CommonErrorModal";
 
-export default function CreateAccountPage() {
+function CreateAccountContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -343,4 +343,12 @@ export default function CreateAccountPage() {
       />
     </>
   );
+}
+
+export default function CreateAccountPage() {
+  return (
+    <Suspense fallback={<div className="text-center p-10">Loading...</div>}>
+      <CreateAccountContent />
+    </Suspense>
+  )
 }

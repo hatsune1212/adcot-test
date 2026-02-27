@@ -6,9 +6,6 @@ set -e
 #   sleep 1
 # done
 
-# echo "Running Prisma migrations..."
-# /var/www/node_modules/.bin/prisma migrate deploy
-
 # echo "Running production seed..."
 # NODE_ENV=production npx prisma db seed
 

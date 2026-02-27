@@ -3,6 +3,7 @@
 import { AdcotResponse } from "../Response";
 import { prisma } from "./prisma";
 import { getAuthenticatedShopId } from "./auth";
+import { Prisma } from "@prisma/client";
 
 const WEEKDAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
@@ -118,7 +119,7 @@ export const saveCalendarSetting = async (data: CalendarSetting) => {
           times: data.calendar.times,
           matrix: data.calendar.matrix,
         }
-      : null,
+      : Prisma.DbNull,
   };
 
   const existing = await prisma.shopCalenderSetting.findFirst({

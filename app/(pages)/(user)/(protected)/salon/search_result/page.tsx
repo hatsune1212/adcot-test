@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import CategoryTabs from "../../_components/CategoryTabs";
 import Link from "next/link";
@@ -9,7 +9,7 @@ import { CATEGORY_TABS, CategoryKey } from "@/shared/categories";
 import { MOCK_MENUS } from "../../_components/mockMenus";
 import { MOCK_SHOPS } from "../../_components/mockShops";
 
-export default function SearchResultPage() {
+function SearchResultContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -241,4 +241,12 @@ export default function SearchResultPage() {
       </div>
     </div>
   );
+}
+
+export default function SearchResultPage() {
+  return (
+    <Suspense fallback={<div className="text-center p-10">Loading...</div>}>
+      <SearchResultContent />
+    </Suspense>
+  )
 }

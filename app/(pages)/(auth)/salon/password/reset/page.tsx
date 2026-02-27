@@ -1,10 +1,10 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { requestSalonPasswordReset } from "@/actions/salon/password";
 
-export default function PasswordResetPage() {
+function PasswordResetForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const type = searchParams.get("type") ?? "salon";
@@ -70,4 +70,13 @@ export default function PasswordResetPage() {
       </div>
     </div>
   );
+}
+
+export default function PasswordResetPage() {
+  return (
+    // prob change the fallback
+    <Suspense fallback={<div className="text-center p-10">Loading...</div>}>
+      <PasswordResetForm />
+    </Suspense>
+  )
 }

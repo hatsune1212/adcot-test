@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   getSalonNoticeDetail,
@@ -8,7 +8,7 @@ import {
 } from "@/actions/salon/notice";
 import type { SalonNoticeDetail } from "@/actions/salon/types";
 
-export default function NoticeDetailPage() {
+function NoticeDetailContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const noticeId = searchParams.get("id");
@@ -113,4 +113,12 @@ export default function NoticeDetailPage() {
       </div>
     </div>
   );
+}
+
+export default function NoticeDetailPage() {
+  return (
+    <Suspense fallback={<div className="text-center p-10">Loading...</div>}>
+      <NoticeDetailContent />
+    </Suspense>
+  )
 }

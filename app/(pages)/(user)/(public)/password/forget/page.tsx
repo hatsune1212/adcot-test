@@ -1,12 +1,12 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import CommonErrorModal from "@/components/common/modal/CommonErrorModal";
 import CommonPWDone from "@/components/common/modal/CommonPWDone";
 
-export default function PasswordForgetPage() {
+function PasswordForgetForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const email = searchParams.get("email") ?? "";
@@ -131,4 +131,12 @@ export default function PasswordForgetPage() {
       <CommonPWDone isOpen={isDoneOpen} onGoLogin={onGoLogin} />
     </>
   );
+}
+
+export default function PasswordForgetPage() {
+  return (
+    <Suspense fallback={<div className="text-center p-10">Loading...</div>}>
+      <PasswordForgetForm />
+    </Suspense>
+  )
 }

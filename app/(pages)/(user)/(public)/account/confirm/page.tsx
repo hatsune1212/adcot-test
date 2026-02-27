@@ -1,8 +1,9 @@
 "use client";
 
 import { useSearchParams, useRouter } from "next/navigation";
+import { Suspense } from "react";
 
-export default function CreateAccountConfirmPage() {
+function CreateAccountConfirmForm() {
   const params = useSearchParams();
   const router = useRouter();
   const handleSendCode = () => {
@@ -133,4 +134,12 @@ export default function CreateAccountConfirmPage() {
       </div>
     </div>
   );
+}
+
+export default function CreateAccountConfirmPage() {
+  return (
+    <Suspense fallback={<div className="text-center p-10">Loading...</div>}>
+      <CreateAccountConfirmForm />
+    </Suspense>
+  )
 }

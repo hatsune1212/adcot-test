@@ -1,18 +1,18 @@
 "use client";
+import { CategoryKey } from "@/shared/categories";
 import { useState } from "react";
-import type { Category, Tag } from "../page";
 
 type FilterCondition = {
-  categories: Category[];
-  tags: Tag[];
+  categories: CategoryKey[];
+  tags: string[];
 };
 
 type Props = {
-  setMenus: Record<Category, readonly Tag[]>;
-  mainSelectedMenus: Tag[];
-  setSelectedMenus: Record<Category, Tag[]>;
-  onChangeMain: (menus: Tag[]) => void;
-  onChangeSet: (menus: Record<Category, Tag[]>) => void;
+  setMenus: Record<CategoryKey, readonly string[]>;
+  mainSelectedMenus: string[];
+  setSelectedMenus: Record<CategoryKey, string[]>;
+  onChangeMain: (menus: string[]) => void;
+  onChangeSet: (menus: Record<CategoryKey, string[]>) => void;
   onApply: (condition: FilterCondition) => void;
   onClose: () => void;
 };
@@ -26,14 +26,14 @@ export default function MenuFilterContent({
   onApply,
   onClose,
 }: Props) {
-  const categories = Object.keys(setMenus) as Category[];
+  const categories = Object.keys(setMenus) as CategoryKey[];
 
-  const [activeCategory, setActiveCategory] = useState<Category>(categories[0]);
+  const [activeCategory, setActiveCategory] = useState<CategoryKey>(categories[0]);
 
   const mainMenus = setMenus["ヘア"] ?? [];
   const setMenusInCategory = setMenus[activeCategory] ?? [];
 
-  const toggleMainMenu = (menu: Tag) => {
+  const toggleMainMenu = (menu: string) => {
     if (mainSelectedMenus.includes(menu)) {
       onChangeMain(mainSelectedMenus.filter((m) => m !== menu));
     } else {
@@ -41,7 +41,7 @@ export default function MenuFilterContent({
     }
   };
 
-  const toggleSetMenu = (menu: Tag) => {
+  const toggleSetMenu = (menu: string) => {
     const current = setSelectedMenus[activeCategory] ?? [];
 
     onChangeSet({

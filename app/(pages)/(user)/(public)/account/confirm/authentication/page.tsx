@@ -1,11 +1,11 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import CommonErrorModal from "@/components/common/modal/CommonErrorModal";
 import CommonToast from "@/components/common/toast/CommonToast";
 
-export default function AuthenticationPage() {
+function AuthenticationForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const email = searchParams.get("email");
@@ -102,4 +102,12 @@ export default function AuthenticationPage() {
       )}
     </>
   );
+}
+
+export default function AuthenticationPage() {
+  return (
+    <Suspense fallback={<div className="text-center p-10">Loading...</div>}>
+      <AuthenticationForm />
+    </Suspense>
+  )
 }
