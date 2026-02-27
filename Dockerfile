@@ -27,7 +27,8 @@ RUN npm install --include=dev
 COPY . .
 COPY . .
 
-RUN npm run build
+RUN npx prisma generate \
+  && npm run build
 
 FROM node:22-bookworm-slim AS production
 ARG ENV=staging
