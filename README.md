@@ -40,7 +40,7 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 本プロジェクトのテスト指摘はGithubのIssueを利用します 以下にルールを定めます
 
 1 起票先
-Bug Tracking用のプロジェクトを作成しているので下記から起票してください https://github.com/orgs/simpleasy-dev/projects/16
+Bug Tracking用のプロジェクトを作成しているので下記から起票してください https://github.com/orgs/simpleasy-dev/projects/17
 
 2 起票テンプレート
 タイトル：
