@@ -54,3 +54,8 @@ npx prisma migrate dev
 
 seed を流す
 npx prisma db seed
+
+## Salon login ID:
+
+shop-dev@example.com
+shop1234
