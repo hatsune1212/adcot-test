@@ -6,11 +6,12 @@ import Image from "next/image";
 import { Eye, EyeOff } from "lucide-react";
 import CommonErrorModal from "@/components/common/modal/CommonErrorModal";
 import CommonPWDone from "@/components/common/modal/CommonPWDone";
+import { resetUserPassword } from "@/actions/user/password";
 
 export default function PasswordForgetPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const email = searchParams.get("email") ?? "";
+  const token = searchParams.get("token") ?? "";
 
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -20,9 +21,14 @@ export default function PasswordForgetPage() {
   const [isErrorOpen, setIsErrorOpen] = useState(false);
   const [errorMessages, setErrorMessages] = useState<string[]>([]);
   const [isDoneOpen, setIsDoneOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const onSave = () => {
+  const onSave = async () => {
     const errors: string[] = [];
+
+    if (!token) {
+      errors.push("再設定リンクが無効です。");
+    }
 
     if (!password || !confirm) {
       errors.push("パスワードを入力してください");
@@ -42,8 +48,19 @@ export default function PasswordForgetPage() {
       return;
     }
 
-    // TODO: パスワード更新API
-    setIsDoneOpen(true);
+    setLoading(true);
+    const response = await resetUserPassword(token, password);
+    setLoading(false);
+
+    if (response.code === 200) {
+      setIsDoneOpen(true);
+      return;
+    }
+
+    setErrorMessages([
+      response.message ?? "パスワードの更新に失敗しました。",
+    ]);
+    setIsErrorOpen(true);
   };
 
   const onGoLogin = () => {
@@ -115,7 +132,6 @@ export default function PasswordForgetPage() {
                   >
                     {showConfirm ? <Eye size={16} /> : <EyeOff size={16} />}
                   </button>
-                  
                 </div>
                 <div className="text-s-medium text-gray-600 mt-2 text-center">
                   ※英字・数字・記号を含む8〜64桁
@@ -124,7 +140,8 @@ export default function PasswordForgetPage() {
                   <button
                     type="button"
                     onClick={onSave}
-                    className="w-full py-3 rounded-[24px] border bg-[#008ACF] border-[#008ACF] text-white"
+                    disabled={loading}
+                    className="w-full py-3 rounded-[24px] border bg-[#008ACF] border-[#008ACF] text-white disabled:bg-gray-300 disabled:border-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed"
                   >
                     保存する
                   </button>

@@ -2,14 +2,34 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Image from "next/image";
+import { requestUserPasswordReset } from "@/actions/user/password";
 
 export default function PasswordResetPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const onSubmit = () => {
-    if (!email) return;
-    router.push(`/password/forget?email=${encodeURIComponent(email)}`);
+  const onSubmit = async () => {
+    if (!email) {
+      alert("メールアドレスを入力してください。");
+      return;
+    }
+
+    setLoading(true);
+    const response = await requestUserPasswordReset(email);
+    setLoading(false);
+
+    if (response.code !== 200) {
+      alert(response.message ?? "送信に失敗しました。");
+      return;
+    }
+
+    const token = response.data?.token;
+    if (token) {
+      router.push(`/password/forget?token=${token}`);
+    } else {
+      alert("パスワード再設定用のリンクを送信しました。");
+    }
   };
 
   return (
@@ -62,9 +82,9 @@ export default function PasswordResetPage() {
                   <button
                     type="button"
                     onClick={onSubmit}
-                    disabled={!email}
+                    disabled={!email || loading}
                     className={`w-full text-m-bold py-3 rounded-[24px] border ${
-                      email
+                      email && !loading
                         ? "bg-[#008ACF] border-[#008ACF] text-white"
                         : "bg-gray-300 border-gray-300 text-gray-500 cursor-not-allowed"
                     }`}
@@ -76,8 +96,6 @@ export default function PasswordResetPage() {
             </div>
           </div>
         </div>
-
-        
       </div>
     </>
   );

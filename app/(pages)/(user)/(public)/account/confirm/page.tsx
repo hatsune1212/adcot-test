@@ -1,7 +1,10 @@
 "use client";
 
 import { useSearchParams, useRouter } from "next/navigation";
+import { useState } from "react";
 import Image from "next/image";
+import CommonErrorModal from "@/components/common/modal/CommonErrorModal";
+import { sendUserEmailVerificationCode } from "@/actions/user/account";
 
 export default function CreateAccountConfirmPage() {
   const params = useSearchParams();
@@ -18,6 +21,10 @@ export default function CreateAccountConfirmPage() {
   const gender = params.get("gender") ?? "";
   const phone = params.get("phone") ?? "";
 
+  const [loading, setLoading] = useState(false);
+  const [errorMessages, setErrorMessages] = useState<string[]>([]);
+  const [isErrorOpen, setIsErrorOpen] = useState(false);
+
   const query = new URLSearchParams({
     email,
     lastName,
@@ -31,12 +38,22 @@ export default function CreateAccountConfirmPage() {
     phone,
   }).toString();
 
-  const handleSendCode = () => {
+  const handleSendCode = async () => {
     if (!email) return;
 
-    router.push(
-      `/account/confirm/authentication?email=${encodeURIComponent(email)}`,
-    );
+    setLoading(true);
+    const response = await sendUserEmailVerificationCode({ email });
+    setLoading(false);
+
+    if (response.code === 200) {
+      router.push(`/account/confirm/authentication?${query}`);
+    } else {
+      setErrorMessages([
+        response.message ??
+          "認証コードの送信に失敗しました。時間をおいて再度お試しください。",
+      ]);
+      setIsErrorOpen(true);
+    }
   };
 
   return (
@@ -123,9 +140,9 @@ export default function CreateAccountConfirmPage() {
                 <button
                   type="button"
                   onClick={handleSendCode}
-                  disabled={!email}
+                  disabled={!email || loading}
                   className={`flex-1 text-m-bold py-3 rounded-[24px] border ${
-                    email
+                    email && !loading
                       ? "bg-[#008ACF] border-[#008ACF] text-white"
                       : "bg-gray-300 border-gray-300 text-gray-500 cursor-not-allowed"
                   }`}
@@ -137,6 +154,12 @@ export default function CreateAccountConfirmPage() {
           </div>
         </div>
       </div>
+
+      <CommonErrorModal
+        isOpen={isErrorOpen}
+        messages={errorMessages}
+        onClose={() => setIsErrorOpen(false)}
+      />
     </>
   );
 }

@@ -1,27 +1,77 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import CommonErrorModal from "@/components/common/modal/CommonErrorModal";
 import CommonToast from "@/components/common/toast/CommonToast";
+import {
+  sendUserEmailVerificationCode,
+  verifyUserEmailAndCreateAccount,
+} from "@/actions/user/account";
+import type { CreateUserWithCodePayload } from "@/types/user/account";
+
+const mapGenderLabelToEnum = (
+  label: string,
+): CreateUserWithCodePayload["gender"] => {
+  switch (label) {
+    case "男性":
+      return "man";
+    case "女性":
+      return "woman";
+    case "その他":
+    default:
+      return "other";
+  }
+};
 
 export default function AuthenticationPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const email = searchParams.get("email");
+  const email = searchParams.get("email") ?? "";
+  const lastName = searchParams.get("lastName") ?? "";
+  const firstName = searchParams.get("firstName") ?? "";
+  const lastKana = searchParams.get("lastKana") ?? "";
+  const firstKana = searchParams.get("firstKana") ?? "";
+  const birthYear = searchParams.get("birthYear") ?? "";
+  const birthMonth = searchParams.get("birthMonth") ?? "";
+  const birthDay = searchParams.get("birthDay") ?? "";
+  const gender = searchParams.get("gender") ?? "";
+  const phone = searchParams.get("phone") ?? "";
 
   const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
   const [errorMessages, setErrorMessages] = useState<string[]>([]);
   const [isErrorOpen, setIsErrorOpen] = useState(false);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const handleNext = () => {
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    try {
+      const stored = sessionStorage.getItem("account_temp_password");
+      if (stored) {
+        setPassword(stored);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const handleNext = async () => {
     const errors: string[] = [];
 
     if (!code) {
       errors.push("認証コードを入力してください。");
+    }
+
+    if (!email) {
+      errors.push("メールアドレス情報が取得できません。最初からやり直してください。");
+    }
+
+    if (!password) {
+      errors.push("パスワード情報が取得できません。最初からやり直してください。");
     }
 
     if (errors.length > 0) {
@@ -31,16 +81,56 @@ export default function AuthenticationPage() {
       return;
     }
 
-    router.push("/login");
+    const payload: CreateUserWithCodePayload = {
+      email,
+      code,
+      password,
+      lastName,
+      firstName,
+      lastKana,
+      firstKana,
+      birthYear,
+      birthMonth,
+      birthDay,
+      gender: mapGenderLabelToEnum(gender),
+      phone,
+    };
+
+    setLoading(true);
+    const response = await verifyUserEmailAndCreateAccount(payload);
+    setLoading(false);
+
+    if (response.code === 200) {
+      router.push("/login");
+    } else {
+      setErrorMessages([
+        response.message ??
+          "アカウントの作成に失敗しました。時間をおいて再度お試しください。",
+      ]);
+      setIsErrorOpen(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
-  const handleResend = () => {
-    // 実際は再送API
-    setToastMessage("認証コードを再送信しました。");
+  const handleResend = async () => {
+    if (!email) return;
 
-    setTimeout(() => {
-      setToastMessage(null);
-    }, 3000);
+    const response = await sendUserEmailVerificationCode({ email });
+
+    if (response.code === 200) {
+      setToastMessage("認証コードを再送信しました。");
+
+      setTimeout(() => {
+        setToastMessage(null);
+      }, 3000);
+    } else {
+      setErrorMessages([
+        response.message ??
+          "認証コードの再送信に失敗しました。時間をおいて再度お試しください。",
+      ]);
+      setIsErrorOpen(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   return (
@@ -113,7 +203,12 @@ export default function AuthenticationPage() {
                 <button
                   type="button"
                   onClick={handleNext}
-                  className="flex-1 text-m-bold py-3 rounded-[24px] border bg-[#008ACF] border-[#008ACF] text-white"
+                  disabled={loading}
+                  className={`flex-1 text-m-bold py-3 rounded-[24px] border ${
+                    loading
+                      ? "bg-gray-300 border-gray-300 text-gray-500 cursor-not-allowed"
+                      : "bg-[#008ACF] border-[#008ACF] text-white"
+                  }`}
                 >
                   次へ
                 </button>

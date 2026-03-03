@@ -178,6 +178,13 @@ export default function CreateAccountPage() {
     }
 
     const { password, passwordConfirm, agreed, ...sendData } = form;
+
+    try {
+      sessionStorage.setItem("account_temp_password", password);
+    } catch {
+      // ignore
+    }
+
     router.push(`/account/confirm?${new URLSearchParams(sendData as any)}`);
   };
 
