@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import BottomNav from "../_components/BottomNav";
 import CategoryTabs from "../_components/CategoryTabs";
 import { useRouter } from "next/navigation";
@@ -10,6 +10,10 @@ import {
   CATEGORY_MENUS,
   CategoryKey,
 } from "@/shared/categories";
+import {
+  searchFreewordSuggestions,
+  type FreewordSuggestion,
+} from "@/actions/user/search";
 
 const dateOptions = [
   { key: "today", label: "今日", offset: 0 },
@@ -25,6 +29,10 @@ export default function SalonPage() {
   const [selectedCategory, setSelectedCategory] = useState<CategoryKey>("ヘア");
   const menuItems = CATEGORY_MENUS[selectedCategory];
   const [salonName, setSalonName] = useState("");
+  const [suggestions, setSuggestions] = useState<FreewordSuggestion[]>([]);
+  const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const freewordRef = useRef<HTMLDivElement | null>(null);
   const [station, setStation] = useState("");
   const [selectedDateKey, setSelectedDateKey] = useState<DateKey | null>(null);
   const [customDate, setCustomDate] = useState("");
@@ -45,6 +53,47 @@ export default function SalonPage() {
     setIsStationModalOpen(false);
     setStationKeyword("");
   };
+
+  useEffect(() => {
+    const keyword = salonName.trim();
+    if (!keyword) {
+      setSuggestions([]);
+      setLoadingSuggestions(false);
+      return;
+    }
+
+    let active = true;
+    setLoadingSuggestions(true);
+    const timer = setTimeout(async () => {
+      const response = await searchFreewordSuggestions({
+        keyword,
+        limit: 8,
+      });
+      if (!active) return;
+
+      if (response.code === 200 && response.data) {
+        setSuggestions(response.data);
+      } else {
+        setSuggestions([]);
+      }
+      setLoadingSuggestions(false);
+    }, 250);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [salonName]);
+
+  useEffect(() => {
+    const onClickOutside = (event: MouseEvent) => {
+      if (freewordRef.current && !freewordRef.current.contains(event.target as Node)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener("mousedown", onClickOutside);
+    return () => document.removeEventListener("mousedown", onClickOutside);
+  }, []);
 
   const dateMap = useMemo(() => {
     const formatter = new Intl.DateTimeFormat("ja-JP", {
@@ -183,14 +232,57 @@ export default function SalonPage() {
               <label className="text-m-bold" htmlFor="salonName">
                 フリーワード検索
               </label>
-              <input
-                id="salonName"
-                className="input placeholder:text-[12px]"
-                type="text"
-                placeholder="サロン名・フリーワードなど"
-                value={salonName}
-                onChange={(event) => setSalonName(event.target.value)}
-              />
+              <div className="relative" ref={freewordRef}>
+                <input
+                  id="salonName"
+                  className="input placeholder:text-[12px]"
+                  type="text"
+                  placeholder="サロン名・メニュー名で検索"
+                  value={salonName}
+                  onFocus={() => setShowSuggestions(true)}
+                  onChange={(event) => {
+                    setSalonName(event.target.value);
+                    setShowSuggestions(true);
+                  }}
+                />
+
+                {showSuggestions && (salonName.trim() || loadingSuggestions) && (
+                  <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg">
+                    {loadingSuggestions && (
+                      <div className="px-3 py-2 text-xs text-gray-500">
+                        候補を検索中...
+                      </div>
+                    )}
+
+                    {!loadingSuggestions && suggestions.length === 0 && (
+                      <div className="px-3 py-2 text-xs text-gray-500">
+                        一致する候補がありません
+                      </div>
+                    )}
+
+                    {!loadingSuggestions &&
+                      suggestions.map((item, index) => (
+                        <button
+                          key={`${item.type}-${item.label}-${index}`}
+                          type="button"
+                          className="w-full border-b border-gray-100 px-3 py-2 text-left hover:bg-gray-50 last:border-b-0"
+                          onClick={() => {
+                            setSalonName(item.label);
+                            setShowSuggestions(false);
+                          }}
+                        >
+                          <div className="text-[12px] text-gray-900">
+                            {item.label}
+                          </div>
+                          <div className="text-[10px] text-gray-500">
+                            {item.type === "salon" ? "サロン名" : "メニュー名"}
+                            {item.subLabel ? ` / ${item.subLabel}` : ""}
+                          </div>
+                        </button>
+                      ))}
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="field">
