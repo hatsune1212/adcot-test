@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import BottomNav from "../_components/BottomNav";
 import CategoryTabs from "../_components/CategoryTabs";
 import { useRouter } from "next/navigation";
-import { Calendar } from "lucide-react";
+import { Calendar, Search, X } from "lucide-react";
 import {
   CATEGORY_TABS,
   CATEGORY_MENUS,
@@ -33,6 +33,7 @@ export default function SalonPage() {
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const freewordRef = useRef<HTMLDivElement | null>(null);
+  const salonNameInputRef = useRef<HTMLInputElement | null>(null);
   const [station, setStation] = useState("");
   const [selectedDateKey, setSelectedDateKey] = useState<DateKey | null>(null);
   const [customDate, setCustomDate] = useState("");
@@ -216,6 +217,7 @@ export default function SalonPage() {
 
     router.push(`/salon/search_result?${params.toString()}`);
   };
+  const hasFreewordValue = salonName.trim().length > 0;
 
   return (
     <div className="page-root">
@@ -232,30 +234,57 @@ export default function SalonPage() {
               <label className="text-m-bold" htmlFor="salonName">
                 フリーワード検索
               </label>
-              <div className="relative" ref={freewordRef}>
-                <input
-                  id="salonName"
-                  className="input placeholder:text-[12px]"
-                  type="text"
-                  placeholder="サロン名・メニュー名で検索"
-                  value={salonName}
-                  onFocus={() => setShowSuggestions(true)}
-                  onChange={(event) => {
-                    setSalonName(event.target.value);
-                    setShowSuggestions(true);
-                  }}
-                />
+              <div className="freeword-search-wrap" ref={freewordRef}>
+                <div
+                  className={[
+                    "freeword-searchbar",
+                    hasFreewordValue ? "is-filled" : "is-empty",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                >
+                  <Search className="freeword-searchbar-left-icon" />
+                  <input
+                    ref={salonNameInputRef}
+                    id="salonName"
+                    className="freeword-searchbar-input"
+                    type="text"
+                    placeholder="サロン名・メニュー名で検索"
+                    value={salonName}
+                    onFocus={() => setShowSuggestions(true)}
+                    onChange={(event) => {
+                      setSalonName(event.target.value);
+                      setShowSuggestions(true);
+                    }}
+                  />
+                  {hasFreewordValue && (
+                    <button
+                      type="button"
+                      className="freeword-searchbar-clear"
+                      aria-label="入力をクリア"
+                      onClick={() => {
+                        setSalonName("");
+                        setSuggestions([]);
+                        setShowSuggestions(false);
+                        setLoadingSuggestions(false);
+                        salonNameInputRef.current?.focus();
+                      }}
+                    >
+                      <X className="freeword-searchbar-clear-icon" />
+                    </button>
+                  )}
+                </div>
 
                 {showSuggestions && (salonName.trim() || loadingSuggestions) && (
-                  <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg">
+                  <div className="freeword-suggestions">
                     {loadingSuggestions && (
-                      <div className="px-3 py-2 text-xs text-gray-500">
+                      <div className="freeword-suggestions-state">
                         候補を検索中...
                       </div>
                     )}
 
                     {!loadingSuggestions && suggestions.length === 0 && (
-                      <div className="px-3 py-2 text-xs text-gray-500">
+                      <div className="freeword-suggestions-state">
                         一致する候補がありません
                       </div>
                     )}
@@ -265,16 +294,16 @@ export default function SalonPage() {
                         <button
                           key={`${item.type}-${item.label}-${index}`}
                           type="button"
-                          className="w-full border-b border-gray-100 px-3 py-2 text-left hover:bg-gray-50 last:border-b-0"
+                          className="freeword-suggestion-item"
                           onClick={() => {
                             setSalonName(item.label);
                             setShowSuggestions(false);
                           }}
                         >
-                          <div className="text-[12px] text-gray-900">
+                          <div className="freeword-suggestion-title">
                             {item.label}
                           </div>
-                          <div className="text-[10px] text-gray-500">
+                          <div className="freeword-suggestion-meta">
                             {item.type === "salon" ? "サロン名" : "メニュー名"}
                             {item.subLabel ? ` / ${item.subLabel}` : ""}
                           </div>
