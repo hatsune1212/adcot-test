@@ -16,15 +16,17 @@ import type { CategoryKey } from "@/shared/categories";
 
 const PAGE_SIZE_DEFAULT = 30;
 
+// DBから取ってきたIDをフロント表示用のIDに変換する関数
 function toDisplayId(id: number): string {
   return "S" + String(id).padStart(6, "0");
 }
-
+// 逆にフロント表示用IDをDB用に変換する関数
 function parseSalonId(id: string): number | null {
   const num = parseInt(id.replace(/\D/g, ""), 10);
   return Number.isNaN(num) ? null : num;
 }
 
+// shopレコードを詳細画面用に変換
 function shopToDetail(shop: {
   id: number;
   category: unknown;
@@ -48,6 +50,7 @@ function shopToDetail(shop: {
   };
 }
 
+// shopデータを一覧画面表示用に変換
 function toDisplaySalonInfo(s: {
   id: number;
   category: unknown;
@@ -65,6 +68,8 @@ function toDisplaySalonInfo(s: {
   };
 }
 
+// サロンのcategoryとtypesが一致するか
+// フロントで送られてくるtypeとサロンのカテゴリーが一つでも一致していたらtrueで表示に残す
 function shopMatchesTypes(
   category: unknown,
   filterTypes: CategoryKey[]
@@ -87,15 +92,11 @@ export const salons = async (
   try {
     const page = params.page ?? 1;
     const pageSize = PAGE_SIZE_DEFAULT;
-
+    // 検索用whereの組み立て
     const where: Prisma.ShopWhereInput = {};
 
     if (params.id != null && params.id !== "") {
       const num = parseInt(params.id.replace(/\D/g, ""), 10);
-      if (!Number.isNaN(num)) where.id = num;
-    }
-    if (params.shopId != null && params.shopId !== "") {
-      const num = parseInt(params.shopId.replace(/\D/g, ""), 10);
       if (!Number.isNaN(num)) where.id = num;
     }
     if (params.name != null && params.name !== "") {
@@ -104,10 +105,10 @@ export const salons = async (
     if (params.status != null && params.status !== "すべて") {
       where.available = params.status === "有効";
     }
-
+    // typesがあるか確認
     const hasTypesFilter =
       params.types != null && params.types.length > 0;
-
+    // typesがある場合の検索
     if (hasTypesFilter) {
       const rows = await prisma.shop.findMany({
         where,
@@ -138,7 +139,7 @@ export const salons = async (
         message: null,
       };
     }
-
+    // typesがない場合のすべてのカテゴリーが対象になる
     const [rows, total] = await Promise.all([
       prisma.shop.findMany({
         where,
@@ -219,6 +220,7 @@ export const createSalon = async (
   }
   const prisma = new PrismaClient();
   try {
+    // すでに同じemailが存在しないか確認
     if (data.email?.trim()) {
       const existing = await prisma.shop.findFirst({
         where: { email: data.email.trim() },
@@ -231,6 +233,7 @@ export const createSalon = async (
         };
       }
     }
+    // 誰がこのsalonを作成したのか残すためcreatedByAdminIdを取得
     const createdByAdminId = await getAuthenticatedAdminId();
     const createData: Parameters<PrismaClient["shop"]["create"]>[0]["data"] = {
       name: data.name.trim(),
@@ -242,9 +245,10 @@ export const createSalon = async (
       createdByAdminId: createdByAdminId ?? undefined,
       public: false,
     };
-    if (data.password?.trim()) {
-      createData.password = await hashPassword(data.password.trim());
-    }
+    // パスワードは本来、保存時にパスワード再設定のメールを送信
+    // if (data.password?.trim()) {
+    //   createData.password = await hashPassword(data.password.trim());
+    // }
     const created = await prisma.shop.create({
       data: createData,
     });
@@ -279,6 +283,7 @@ export const updateSalon = async (
     if (!existing) {
       return { code: 404, data: null, message: "サロンが見つかりません。" };
     }
+    // emailが他のサロンと重複しているサロンがないか確認
     if (data.email?.trim()) {
       const duplicate = await prisma.shop.findFirst({
         where: {
@@ -294,6 +299,7 @@ export const updateSalon = async (
         };
       }
     }
+    // updateデータの組み立て
     const updateData: Parameters<PrismaClient["shop"]["update"]>[0]["data"] = {
       name: data.name.trim(),
       email: data.email?.trim() || null,
@@ -302,9 +308,6 @@ export const updateSalon = async (
       available: data.status === "有効",
       adminMemo: data.adminMemo?.trim() || null,
     };
-    if (data.password?.trim()) {
-      updateData.password = await hashPassword(data.password.trim());
-    }
     const updated = await prisma.shop.update({
       where: { id: numericId },
       data: updateData,

@@ -2,7 +2,8 @@
 
 import { AdcotResponse } from "../Response";
 import { hasPermission } from "@/utils/authMiddleware";
-import { Prisma, PrismaClient, ReservedStatus, Role } from "@prisma/client";
+import { PREFECTURE_LABELS } from "@/shared/prefectures";
+import { Prefecture, Prisma, PrismaClient, ReservedStatus, Role } from "@prisma/client";
 import type {
   ReservationDetail,
   ReservationListItem,
@@ -26,6 +27,20 @@ function toCustomerDisplayName(u: {
   return name || u.email || `user-${u.id}`;
 }
 
+function resolveReservationTypeByShop({
+  reservedShopId,
+  mainShopId,
+  setShopId,
+}: {
+  reservedShopId: number;
+  mainShopId: number | null | undefined;
+  setShopId: number | null | undefined;
+}): "メイン予約" | "セット予約" {
+  if (mainShopId != null && reservedShopId === mainShopId) return "メイン予約";
+  if (setShopId != null && reservedShopId === setShopId) return "セット予約";
+  return "メイン予約";
+}
+// 画面に表示する際の値やテキスト
 function reservedToListItem(
   r: {
     id: number;
@@ -63,6 +78,7 @@ function reservedToListItem(
 export const reservations = async (
   params: ReservationSearchParams = {},
 ): Promise<AdcotResponse<ReservationsResult | null>> => {
+  //権限の確認
   if (!(await hasPermission([Role.SuperAdmin]))) {
     return {
       code: 401,
@@ -70,8 +86,11 @@ export const reservations = async (
       message: "Permission denied",
     };
   }
+  //DBの窓口作成
   const prisma = new PrismaClient();
+
   try {
+    // where : 検索条件の組み立て
     const page = params.page ?? 1;
     const pageSize = PAGE_SIZE_DEFAULT;
 
@@ -117,7 +136,7 @@ export const reservations = async (
       });
       where.menuSetId = { in: menuSetsWithMenu.map((ms) => ms.id) };
     }
-
+    //ここで組み立てたwhereで検索、非同期処理の同時並行
     const [list, total] = await Promise.all([
       prisma.reserved.findMany({
         where,
@@ -135,7 +154,9 @@ export const reservations = async (
         message: null,
       };
     }
-
+    //取得したreservedテーブルのデータをもとに重複なしの配列を取得
+    //Map化してid -> 値 を高速参照できるように
+    //shopMap: shopId -> shopName, userMap: userId -> 表示用顧客名の感じ
     const shopIds = [...new Set(list.map((r) => r.shopId))];
     const menuSetIds = [...new Set(list.map((r) => r.menuSetId).filter((id): id is number => id != null))];
     const userIds = [...new Set(list.map((r) => r.userId))];
@@ -172,13 +193,19 @@ export const reservations = async (
     );
 
     const keyword = params.menuName?.trim() ?? "";
-
+    //最終的にこのlistMappedを返して、ページ上に表示させる
     const listMapped: ReservationListItem[] = list.flatMap((r) => {
       const shopName = shopMap.get(r.shopId) ?? null;
       const customerName = userMap.get(r.userId) ?? null;
       const ms = r.menuSetId != null ? menuSetMap.get(r.menuSetId) : undefined;
-      const mainTitle = ms?.mainTitle ?? null;
-      const setTitle = ms?.setTitle ?? null;
+      const mainTitle =
+        r.snapshotMainMenuName ??
+        ms?.mainTitle ??
+        null;
+      const setTitle =
+        r.snapshotSetMenuName ??
+        ms?.setTitle ??
+        null;
 
       // ① メニュー名未指定のとき: これまで通りメイン＋セット両方を出す
       if (keyword === "") {
@@ -260,10 +287,15 @@ export const getReservationById = async (
     if (!r) {
       return { code: 404, data: null, message: "予約が見つかりません。" };
     }
-    const [shop, menuSet, user] = await Promise.all([
-      prisma.shop.findUnique({ where: { id: r.shopId } }),
+    const [menuSet, user] = await Promise.all([
       r.menuSetId != null
-        ? prisma.menuSet.findUnique({ where: { id: r.menuSetId } })
+        ? prisma.menuSet.findUnique({
+            where: { id: r.menuSetId },
+            include: {
+              mainMenu: { include: { shop: true } },
+              setMenu: { include: { shop: true } },
+            },
+          })
         : Promise.resolve(null),
       prisma.user.findUnique({
         where: { id: r.userId },
@@ -271,55 +303,93 @@ export const getReservationById = async (
       }),
     ]);
     const customerName = user ? toCustomerDisplayName({ ...user, id: r.userId }) : "—";
-    let mainMenuTitle: string | null = null;
-    let setMenuTitle: string | null = null;
-    let mainMenuTime: number | null = null;
-    let setMenuTime: number | null = null;
-    let mainMenuShopId: number | undefined;
-    let setMenuShopId: number | undefined;
+    const toAddress = (prefecture: Prefecture | null, address: string | null) =>
+      `${prefecture ? PREFECTURE_LABELS[prefecture] : ""}${address ?? ""}`.trim() || null;
+
+    let mainMenuTitle: string | null = r.snapshotMainMenuName ?? null;
+    let setMenuTitle: string | null = r.snapshotSetMenuName ?? null;
+    let mainMenuTime: number | null = r.snapshotMainMenuDuration ?? null;
+    let setMenuTime: number | null = r.snapshotSetMenuDuration ?? null;
+    let mainMenuPrice: number | null = r.snapshotMainMenuPrice ?? null;
+    let setMenuPrice: number | null = r.snapshotSetMenuPrice ?? null;
+    let mainSalonName: string | null = r.snapshotMainSalonName ?? null;
+    let setSalonName: string | null = r.snapshotSetSalonName ?? null;
+    let mainSalonAddress: string | null = r.snapshotMainSalonAddress ?? null;
+    let setSalonAddress: string | null = r.snapshotSetSalonAddress ?? null;
+
     if (menuSet) {
-      // セット予約: MenuSet からメイン／セット両方のメニューを取得
-      const [mainMenu, setMenu] = await Promise.all([
-        prisma.menu.findUnique({ where: { id: menuSet.mainMenuId } }),
-        prisma.menu.findUnique({ where: { id: menuSet.setMenuId } }),
-      ]);
-      mainMenuTitle = mainMenu?.title ?? null;
-      setMenuTitle = setMenu?.title ?? null;
-      mainMenuTime = mainMenu?.time ?? null;
-      setMenuTime = setMenu?.time ?? null;
-      mainMenuShopId = mainMenu?.shopId;
-      setMenuShopId = setMenu?.shopId;
-    } else if ((r as any).menuId != null) {
-      // メイン単品予約: Reserved.menuId からメインメニューのみ取得
-      const mainMenu = await prisma.menu.findUnique({
-        where: { id: (r as any).menuId as number },
-      });
-      mainMenuTitle = mainMenu?.title ?? null;
-      mainMenuTime = mainMenu?.time ?? null;
+      // セット予約: snapshot が無い古いデータのフォールバック
+      const mainMenu = menuSet.mainMenu;
+      const setMenu = menuSet.setMenu;
+      if (!mainMenuTitle) mainMenuTitle = mainMenu?.title ?? null;
+      if (!setMenuTitle) setMenuTitle = setMenu?.title ?? null;
+      if (mainMenuTime == null) mainMenuTime = mainMenu?.time ?? null;
+      if (setMenuTime == null) setMenuTime = setMenu?.time ?? null;
+      if (mainMenuPrice == null) mainMenuPrice = mainMenu?.price ?? null;
+      if (setMenuPrice == null) setMenuPrice = setMenu?.price ?? null;
+      if (!mainSalonName) mainSalonName = mainMenu?.shop?.name ?? null;
+      if (!setSalonName) setSalonName = setMenu?.shop?.name ?? null;
+      if (!mainSalonAddress) {
+        mainSalonAddress =
+          mainMenu?.shop != null
+            ? toAddress(mainMenu.shop.prefecture, mainMenu.shop.address)
+            : null;
+      }
+      if (!setSalonAddress) {
+        setSalonAddress =
+          setMenu?.shop != null ? toAddress(setMenu.shop.prefecture, setMenu.shop.address) : null;
+      }
     }
-    const reservationType: "メイン予約" | "セット予約" =
-      r.menuSetId == null ? "メイン予約" : r.shopId === mainMenuShopId ? "メイン予約" : "セット予約";
+    const mainSnapshotShopId = (r as any).snapshotMainShopId as
+      | number
+      | null
+      | undefined;
+    const setSnapshotShopId = (r as any).snapshotSetShopId as
+      | number
+      | null
+      | undefined;
+    const reservationType = resolveReservationTypeByShop({
+      reservedShopId: r.shopId,
+      mainShopId: menuSet?.mainMenu?.shopId ?? mainSnapshotShopId,
+      setShopId: menuSet?.setMenu?.shopId ?? setSnapshotShopId,
+    });
     const durationMin = Math.round(
       (r.reserveEndAt.getTime() - r.reserveStartAt.getTime()) / (60 * 1000),
     );
-    const menuName = [mainMenuTitle, setMenuTitle].filter(Boolean).join(" ＋ ") || "—";
     const detail: ReservationDetail = {
       id: r.id,
       displayId: toDisplayId(r.id),
       type: reservationType,
-      salonName: shop?.name ?? "—",
-      shopAddress: shop?.address ?? null,
       customerName,
       tel: user?.tel ?? null,
       mainMenuName: mainMenuTitle,
       setMenuName: setMenuTitle,
-      menuName,
       startAt: r.reserveStartAt,
       endAt: r.reserveEndAt,
       durationMin,
       mainMenuTimeMin: mainMenuTime,
       setMenuTimeMin: setMenuTime,
-      price: r.price,
+      totalPrice: r.price,
+      mainMenu:
+        mainMenuTitle || mainSalonName || mainSalonAddress || mainMenuTime != null || mainMenuPrice != null
+          ? {
+              salonName: mainSalonName ?? "—",
+              shopAddress: mainSalonAddress,
+              menuName: mainMenuTitle,
+              durationMin: mainMenuTime,
+              price: mainMenuPrice,
+            }
+          : null,
+      setMenu:
+        setMenuTitle || setSalonName || setSalonAddress || setMenuTime != null || setMenuPrice != null
+          ? {
+              salonName: setSalonName ?? "—",
+              shopAddress: setSalonAddress,
+              menuName: setMenuTitle,
+              durationMin: setMenuTime,
+              price: setMenuPrice,
+            }
+          : null,
       status: r.status,
       canceled: r.status === ReservedStatus.canceled,
     };

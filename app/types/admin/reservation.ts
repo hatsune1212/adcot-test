@@ -17,19 +17,30 @@ export type ReservationDetail = {
   id: number;
   displayId: string;
   type: "メイン予約" | "セット予約";
-  salonName: string;
-  shopAddress: string | null;
   customerName: string;
   tel: string | null;
   mainMenuName: string | null;
   setMenuName: string | null;
-  menuName: string;
   startAt: Date;
   endAt: Date;
   durationMin: number;
   mainMenuTimeMin: number | null;
   setMenuTimeMin: number | null;
-  price: number;
+  totalPrice: number;
+  mainMenu: {
+    salonName: string;
+    shopAddress: string | null;
+    menuName: string | null;
+    durationMin: number | null;
+    price: number | null;
+  } | null;
+  setMenu: {
+    salonName: string;
+    shopAddress: string | null;
+    menuName: string | null;
+    durationMin: number | null;
+    price: number | null;
+  } | null;
   status: "pending" | "confirmed" | "canceled" | "no_show" | "completed";
   canceled: boolean;
 };
