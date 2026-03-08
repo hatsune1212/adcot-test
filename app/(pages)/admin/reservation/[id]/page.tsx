@@ -128,7 +128,6 @@ export default function ReservationDetailPage() {
           </div>
           <div className="pl-10">
             <div className="definition-list gap-3">
-              <Row label="サロン名">{data.salonName}</Row>
               <Row label="ステータス">
                 <span
                   className={
@@ -173,23 +172,27 @@ export default function ReservationDetailPage() {
           </div>
           <div className="pl-10">
             <div className="definition-list gap-3">
-              <Row label="サロン名">{data.salonName}</Row>
+              <Row label="サロン名">{data.mainMenu?.salonName ?? "—"}</Row>
               <Row label="住所">
-                {data.shopAddress ? (
-                  <span>{data.shopAddress}</span>
+                {data.mainMenu?.shopAddress ? (
+                  <span>{data.mainMenu.shopAddress}</span>
                 ) : (
                   "—"
                 )}
               </Row>
               <Row label="予約メニュー">
-                {data.mainMenuName ?? "—"}
+                {data.mainMenu?.menuName ?? "—"}
               </Row>
               <Row label="施術時間目安">
-                {data.mainMenuTimeMin != null
-                  ? `${data.mainMenuTimeMin}分`
+                {data.mainMenu?.durationMin != null
+                  ? `${data.mainMenu.durationMin}分`
                   : "—"}
               </Row>
-              <Row label="メニュー金額">¥{data.price.toLocaleString()}</Row>
+              <Row label="メニュー金額">
+                {data.mainMenu?.price != null
+                  ? `¥${data.mainMenu.price.toLocaleString()}`
+                  : "—"}
+              </Row>
             </div>
           </div>
         </section>
@@ -206,23 +209,27 @@ export default function ReservationDetailPage() {
           </div>
           <div className="pl-10">
             <div className="definition-list gap-3">
-              <Row label="サロン名">{data.salonName}</Row>
+              <Row label="サロン名">{data.setMenu?.salonName ?? "—"}</Row>
               <Row label="住所">
-                {data.shopAddress ? (
-                  <span>{data.shopAddress}</span>
+                {data.setMenu?.shopAddress ? (
+                  <span>{data.setMenu.shopAddress}</span>
                 ) : (
                   "—"
                 )}
               </Row>
               <Row label="セットメニュー">
-                {data.setMenuName ?? "—"}
+                {data.setMenu?.menuName ?? "—"}
               </Row>
               <Row label="施術時間目安">
-                {data.setMenuTimeMin != null
-                  ? `${data.setMenuTimeMin}分`
+                {data.setMenu?.durationMin != null
+                  ? `${data.setMenu.durationMin}分`
                   : "—"}
               </Row>
-              <Row label="メニュー金額">¥{data.price.toLocaleString()}</Row>
+              <Row label="メニュー金額">
+                {data.setMenu?.price != null
+                  ? `¥${data.setMenu.price.toLocaleString()}`
+                  : "—"}
+              </Row>
             </div>
           </div>
         </section>

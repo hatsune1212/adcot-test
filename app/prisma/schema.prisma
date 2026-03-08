@@ -258,7 +258,7 @@ enum ReservedStatus {
 
 model Reserved {
   id             Int            @id @default(autoincrement())
-  menuSetId      Int            @map("menu_set_id")
+  menuSetId      Int?           @map("menu_set_id")
   userId         Int            @map("user_id")
   shopId         Int            @map("shop_id")
   reserveStartAt DateTime       @map("reserve_start_at")
@@ -267,9 +267,25 @@ model Reserved {
   price          Int
   createdAt      DateTime       @default(now()) @map("created_at")
 
-  menuSet MenuSet  @relation(fields: [menuSetId], references: [id])
-  user    User     @relation(fields: [userId], references: [id])
-  shop    Shop     @relation(fields: [shopId], references: [id])
+  // 予約時スナップショット: メインメニュー側
+  snapshotMainSalonName     String? @db.VarChar(255)
+  snapshotMainSalonAddress  String? @db.VarChar(255)
+  snapshotMainMenuName      String? @db.VarChar(255)
+  snapshotMainMenuDuration  Int?
+  snapshotMainMenuPrice     Int?
+  snapshotMainShopId        Int?
+
+  // 予約時スナップショット: セットメニュー側
+  snapshotSetSalonName      String? @db.VarChar(255)
+  snapshotSetSalonAddress   String? @db.VarChar(255)
+  snapshotSetMenuName       String? @db.VarChar(255)
+  snapshotSetMenuDuration   Int?
+  snapshotSetMenuPrice      Int?
+  snapshotSetShopId         Int?
+
+  menuSet MenuSet? @relation(fields: [menuSetId], references: [id], onDelete: SetNull)
+  user   User     @relation(fields: [userId], references: [id])
+  shop   Shop     @relation(fields: [shopId], references: [id])
 
   @@map("reserved")
 }

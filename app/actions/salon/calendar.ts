@@ -5,26 +5,26 @@ import { prisma } from "./prisma";
 import { getAuthenticatedShopId } from "./auth";
 
 const WEEKDAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
-
+// DBに保存できるようにフロントで受け取ったstringをDate型に変換
 const toTimeDate = (time: string) => {
   const [h, m] = time.split(":").map(Number);
   return new Date(1970, 0, 1, h || 0, m || 0);
 };
-
+//DBから取得したDateをフロント表示用に変更
 const toTimeString = (value: Date | null) => {
   if (!value) return "";
   const h = value.getHours();
   const m = value.getMinutes();
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 };
-
+//フロントの曜日チェックボックス用、曜日をindexに変換
 const toDayIndexes = (values: unknown) => {
   if (!Array.isArray(values)) return [] as number[];
   return values
     .map((v) => WEEKDAY_KEYS.indexOf(String(v) as any))
     .filter((i) => i >= 0);
 };
-
+//typeフォルダに移動させたい
 export type CalendarSetting = {
   openTime: string;
   closeTime: string;
@@ -36,7 +36,7 @@ export type CalendarSetting = {
     matrix: boolean[][];
   } | null;
 };
-
+//ログイン中のサロンのカレンダー設定の取得、それをフロントで表示できるようにデータを返す関数
 export const getCalendarSetting = async (): Promise<
   AdcotResponse<CalendarSetting>
 > => {
@@ -52,7 +52,7 @@ export const getCalendarSetting = async (): Promise<
   const setting = await prisma.shopCalenderSetting.findFirst({
     where: { shopId },
   });
-
+  //カレンダーがなかったらデフォルト表示
   if (!setting) {
     return {
       code: 200,
@@ -92,7 +92,7 @@ export const getCalendarSetting = async (): Promise<
     message: null,
   };
 };
-
+// フロントの編集結果をDB保存可能な形式に変換して保存する関数
 export const saveCalendarSetting = async (data: CalendarSetting) => {
   const shopId = await getAuthenticatedShopId();
   if (!shopId) {
@@ -102,11 +102,11 @@ export const saveCalendarSetting = async (data: CalendarSetting) => {
       message: "Permission denied",
     };
   }
-
+  // フロントで曜日がindexで渡されてくる → mon, tue, wed, ...の保存可能な形式に変換
   const regularHolidays = data.regularHolidays.map(
     (idx) => WEEKDAY_KEYS[idx],
   );
-
+  // フロントで受け取ったデータを保存可能な形式に変換
   const payload = {
     bussinessStartTime: toTimeDate(data.openTime),
     bussinessEndTime: toTimeDate(data.closeTime),
@@ -120,7 +120,7 @@ export const saveCalendarSetting = async (data: CalendarSetting) => {
         }
       : null,
   };
-
+  // データがあったらupdate、なかったらcreateする
   const existing = await prisma.shopCalenderSetting.findFirst({
     where: { shopId },
   });
