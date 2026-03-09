@@ -25,13 +25,7 @@ export default function PasswordResetPage() {
       alert(response.message ?? "送信に失敗しました。");
       return;
     }
-
-    const token = response.data?.token;
-    if (token) {
-      router.push(`/salon/password/forget?token=${token}&type=${type}`);
-    } else {
-      alert("パスワード再設定リンクを送信しました。");
-    }
+    alert("パスワード再設定リンクを送信しました。");
   };
 
   return (

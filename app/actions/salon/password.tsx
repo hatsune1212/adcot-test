@@ -1,14 +1,13 @@
 "use server";
 
 import { PrismaClient, AuthUserType } from "@prisma/client";
-import bcrypt from "bcryptjs";
-import crypto from "node:crypto";
 import { AdcotResponse } from "../Response";
 import jwt, { JwtPayload } from "jsonwebtoken";
 import {
   CognitoIdentityProviderClient,
   AdminSetUserPasswordCommand,
 } from "@aws-sdk/client-cognito-identity-provider";
+import { sendEmail } from "@/lib/ses";
 
 const client = new CognitoIdentityProviderClient({
   region: "ap-northeast-1",
@@ -35,10 +34,9 @@ const isValidPassword = (password: string) => {
   const hasSymbol = ALLOWED_PASSWORD_SYMBOLS.test(password);
   return hasLetter && hasNumber && hasSymbol;
 };
-
 export const requestSalonPasswordReset = async (
   email: string,
-): Promise<AdcotResponse<{ token?: string }>> => {
+): Promise<AdcotResponse<never>> => {
   const normalized = email.trim();
   if (!normalized) {
     return {
@@ -60,23 +58,20 @@ export const requestSalonPasswordReset = async (
     };
   }
 
-  const token = crypto.randomBytes(32).toString("hex");
-  const expireAt = new Date(Date.now() + RESET_TOKEN_TTL_MS);
-
-  await prisma.passwordResetToken.create({
-    data: {
-      authUserId: shop.id,
-      authUserType: AuthUserType.shop,
-      token,
-      expireAt,
-    },
+  const token = jwt.sign({ email: email }, process.env.INVITE_TOKEN_SECRET!, {
+    expiresIn: "24h",
   });
+  await sendEmail(
+    email,
+    "ユーザー作成のお知らせ",
+    `
+        http://localhost:3000/salon/password/forget?token=${token}
+        `,
+  );
 
   return {
     code: 200,
-    data: {
-      token: process.env.NODE_ENV !== "production" ? token : undefined,
-    },
+    data: null,
     message: null,
   };
 };
@@ -102,35 +97,25 @@ export const resetSalonPassword = async (
     };
   }
 
-  const resetToken = await prisma.passwordResetToken.findFirst({
-    where: {
-      token: normalizedToken,
-      authUserType: AuthUserType.shop,
-      used: false,
-      expireAt: { gt: new Date() },
-    },
-  });
-
-  if (!resetToken) {
+  const decoded = jwt.verify(
+    token,
+    process.env.INVITE_TOKEN_SECRET!,
+  ) as JwtPayload;
+  if (!decoded.email) {
     return {
       code: 400,
       data: null,
-      message: "再設定リンクが無効か期限切れです。",
+      message: "invalid token.",
     };
   }
-
-  const hashed = await bcrypt.hash(newPassword, 10);
-
-  await prisma.$transaction([
-    prisma.shop.update({
-      where: { id: resetToken.authUserId },
-      data: { password: hashed },
+  await client.send(
+    new AdminSetUserPasswordCommand({
+      UserPoolId: process.env.COGNITO_USER_POOL_ID!,
+      Username: decoded.email,
+      Password: newPassword,
+      Permanent: true,
     }),
-    prisma.passwordResetToken.update({
-      where: { id: resetToken.id },
-      data: { used: true },
-    }),
-  ]);
+  );
 
   return {
     code: 200,
@@ -146,9 +131,7 @@ export const initSalonPassword = async (
   const decoded = jwt.verify(
     token,
     process.env.INVITE_TOKEN_SECRET!,
-  ) as JwtPayload & {
-    shopId?: unknown;
-  };
+  ) as JwtPayload;
   if (!decoded.email) {
     return {
       code: 400,
@@ -156,7 +139,6 @@ export const initSalonPassword = async (
       message: "invalid token.",
     };
   }
-  console.log(decoded.email);
   const result = await client.send(
     new AdminSetUserPasswordCommand({
       UserPoolId: process.env.COGNITO_USER_POOL_ID!,
@@ -165,7 +147,6 @@ export const initSalonPassword = async (
       Permanent: true,
     }),
   );
-  console.log(result);
   return {
     code: 200,
     data: null,

@@ -4,7 +4,11 @@ import { AuthUserType, UserStatus } from "@prisma/client";
 import crypto from "node:crypto";
 import { AdcotResponse } from "../Response";
 import { prisma } from "./prisma";
-import { hashPassword } from "@/utils/Hash";
+import jwt, { JwtPayload } from "jsonwebtoken";
+import {
+  AdminSetUserPasswordCommand,
+  CognitoIdentityProviderClient,
+} from "@aws-sdk/client-cognito-identity-provider";
 
 const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
 const PASSWORD_MIN = 8;
@@ -12,6 +16,10 @@ const PASSWORD_MAX = 64;
 const ALLOWED_PASSWORD_CHARS =
   /^[A-Za-z0-9!"#$%&()*+,\-./:;<=>?@[\]\\^_`{|}~]+$/;
 const ALLOWED_PASSWORD_SYMBOLS = /[!"#$%&()*+,\-./:;<=>?@[\]\\^_`{|}~]/;
+
+const client = new CognitoIdentityProviderClient({
+  region: "ap-northeast-1",
+});
 
 const isValidPassword = (password: string) => {
   if (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX) {
@@ -95,35 +103,25 @@ export const resetUserPassword = async (
     };
   }
 
-  const resetToken = await prisma.passwordResetToken.findFirst({
-    where: {
-      token: normalizedToken,
-      authUserType: AuthUserType.user,
-      used: false,
-      expireAt: { gt: new Date() },
-    },
-  });
-
-  if (!resetToken) {
+  const decoded = jwt.verify(
+    token,
+    process.env.INVITE_TOKEN_SECRET!,
+  ) as JwtPayload;
+  if (!decoded.email) {
     return {
       code: 400,
       data: null,
-      message: "再設定リンクが無効か期限切れです。",
+      message: "invalid token.",
     };
   }
-
-  const hashed = await hashPassword(newPassword);
-
-  await prisma.$transaction([
-    prisma.user.update({
-      where: { id: resetToken.authUserId },
-      data: { password: hashed },
+  await client.send(
+    new AdminSetUserPasswordCommand({
+      UserPoolId: process.env.COGNITO_USER_POOL_ID!,
+      Username: decoded.email,
+      Password: newPassword,
+      Permanent: true,
     }),
-    prisma.passwordResetToken.update({
-      where: { id: resetToken.id },
-      data: { used: true },
-    }),
-  ]);
+  );
 
   return {
     code: 200,
@@ -131,4 +129,3 @@ export const resetUserPassword = async (
     message: null,
   };
 };
-

@@ -4,10 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import CommonPWDone from "@/components/common/modal/CommonPWDone";
-import {
-  initSalonPassword,
-  resetSalonPassword,
-} from "@/actions/salon/password";
+import { initSalonPassword } from "@/actions/salon/password";
 
 export default function PasswordSettingPage() {
   const router = useRouter();

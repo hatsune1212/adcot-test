@@ -1,23 +1,23 @@
 "use client";
 
+import { CategoryKey } from "@/shared/categories";
 import MenuFilterContent from "./ MenuFilterContent";
 import styles from "./MenuFilterModal.module.css";
-import type { Category, Tag } from "../page";
 
 type FilterCondition = {
-  categories: Category[];
-  tags: Tag[];
+  categories: CategoryKey[];
+  tags: string[];
 };
 
 type Props = {
   isOpen: boolean;
   onClose: () => void;
   onApply: (condition: FilterCondition) => void;
-  setMenus: Record<Category, readonly Tag[]>;
-  mainSelectedMenus: Tag[];
-  setSelectedMenus: Record<Category, Tag[]>;
-  onChangeMain: (menus: Tag[]) => void;
-  onChangeSet: (menus: Record<Category, Tag[]>) => void;
+  setMenus: Record<CategoryKey, readonly string[]>;
+  mainSelectedMenus: string[];
+  setSelectedMenus: Record<CategoryKey, string[]>;
+  onChangeMain: (menus: string[]) => void;
+  onChangeSet: (menus: Record<CategoryKey, string[]>) => void;
 };
 
 export default function MenuFilterModal({
