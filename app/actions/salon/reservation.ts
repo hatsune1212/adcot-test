@@ -4,10 +4,7 @@ import { AdcotResponse } from "../Response";
 import { Prefecture } from "@prisma/client";
 import { prisma } from "./prisma";
 import { getAuthenticatedShopId } from "./auth";
-import {
-  SalonReservationDetail,
-  SalonReservationListItem,
-} from "./types";
+import { SalonReservationDetail, SalonReservationListItem } from "./types";
 import { PREFECTURE_LABELS } from "@/shared/prefectures";
 
 // 予約がメイン予約かセット予約か分類する関数
@@ -37,6 +34,7 @@ export const reservations = async (): Promise<
       message: "Permission denied",
     };
   }
+  console.log(shopId);
   // reservedテーブル → setmenuテーブルのメインメニュー、セットメニュー参照、→ menuテーブルのshopID参照
   // menuのshopIDがログイン中のshopIDと一致していたらその予約を表示
   const rows = await prisma.reserved.findMany({
@@ -44,10 +42,7 @@ export const reservations = async (): Promise<
       OR: [
         {
           menuSet: {
-            OR: [
-              { mainMenu: { shopId } },
-              { setMenu: { shopId } },
-            ],
+            OR: [{ mainMenu: { shopId } }, { setMenu: { shopId } }],
           },
         },
         { snapshotMainShopId: shopId } as any,
@@ -86,9 +81,7 @@ export const reservations = async (): Promise<
     const fallbackMenuName =
       menuSet?.mainMenu.title ?? menuSet?.setMenu.title ?? "未設定メニュー";
     const menuName =
-      row.snapshotMainMenuName ??
-      row.snapshotSetMenuName ??
-      fallbackMenuName;
+      row.snapshotMainMenuName ?? row.snapshotSetMenuName ?? fallbackMenuName;
 
     const durationMin = Math.max(
       0,
@@ -149,10 +142,7 @@ export const getSalonReservationDetail = async (
       OR: [
         {
           menuSet: {
-            OR: [
-              { mainMenu: { shopId } },
-              { setMenu: { shopId } },
-            ],
+            OR: [{ mainMenu: { shopId } }, { setMenu: { shopId } }],
           },
         },
         { snapshotMainShopId: shopId } as any,
@@ -210,7 +200,8 @@ export const getSalonReservationDetail = async (
   });
 
   const toAddress = (prefecture: Prefecture | null, address: string | null) =>
-    `${prefecture ? PREFECTURE_LABELS[prefecture] : ""}${address ?? ""}`.trim() || "未設定";
+    `${prefecture ? PREFECTURE_LABELS[prefecture] : ""}${address ?? ""}`.trim() ||
+    "未設定";
 
   return {
     code: 200,

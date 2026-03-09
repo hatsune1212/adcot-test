@@ -17,8 +17,8 @@ datasource db {
 model Admin {
   id                Int             @id @default(autoincrement())
   email             String          @db.VarChar(255) @unique
+  sub               String          @unique
   available         Boolean         @default(true)
-  password          String?         @db.VarChar(255)
   name              String?         @db.VarChar(255)
   role              Role
   createdAt         DateTime        @default(now()) @map("created_at")
@@ -29,10 +29,10 @@ model Admin {
 
 model Shop {
   id                 Int        @id @default(autoincrement())
+  sub                String     @unique
   public             Boolean    @default(false)
   available          Boolean    @default(true)
   email              String?    @db.VarChar(255)
-  password           String?    @db.VarChar(255)
   category           Json?
   name               String?    @db.VarChar(255)
   description        String?    @db.VarChar(255)

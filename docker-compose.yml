@@ -46,6 +46,7 @@ services:
       - 5555:5555
     volumes:
       - .:/var/www
+      # - ~/.aws:/root/.aws:ro // ローカル用
     networks:
       - default
 volumes:
