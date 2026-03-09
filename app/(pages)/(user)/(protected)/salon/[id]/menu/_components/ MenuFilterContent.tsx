@@ -28,7 +28,9 @@ export default function MenuFilterContent({
 }: Props) {
   const categories = Object.keys(setMenus) as CategoryKey[];
 
-  const [activeCategory, setActiveCategory] = useState<CategoryKey>(categories[0]);
+  const [activeCategory, setActiveCategory] = useState<CategoryKey>(
+    categories[0],
+  );
 
   const mainMenus = setMenus["ヘア"] ?? [];
   const setMenusInCategory = setMenus[activeCategory] ?? [];

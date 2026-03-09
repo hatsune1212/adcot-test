@@ -34,3 +34,28 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+
+## To activate the server and set up the seed DB 
+
+To intiate the local host with the database run these commands : 
+@prisma/client インストール
+npm install @prisma/client
+
+prisma パッケージ v7 以上インストール
+npm install prisma@^7
+npm install @prisma/client@^7
+
+Prisma Client を再生成
+npx prisma generate
+
+DB と Prisma schema を同期
+npx prisma migrate dev
+
+seed を流す
+npx prisma db seed
+
+## Salon login ID:
+
+shop-dev@example.com
+shop1234

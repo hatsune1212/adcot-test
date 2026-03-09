@@ -5,15 +5,7 @@ import { useRouter } from "next/navigation";
 import CommonCloseConf from "@/components/common/modal/CommonCloseConf";
 import { searchSetMenus } from "@/actions/salon/menu";
 import type { SetMenuListItem } from "@/actions/salon/types";
-
-const PREFECTURES = [
-  "東京都",
-  "神奈川県",
-  "千葉県",
-  "埼玉県",
-  "大阪府",
-  "愛知県",
-];
+import { PREFECTURES } from "@/constants/prefectures";
 
 export default function SetMenuRegisterPage() {
   const router = useRouter();
@@ -31,7 +23,7 @@ export default function SetMenuRegisterPage() {
   });
 
   const [checkedIds, setCheckedIds] = useState<number[]>([]);
-  const hasChecked = checkedIds.length > 0;
+  const hasChecked = checkedIds.length >= 0;
   const [dirty, setDirty] = useState(false);
   const [openCloseConf, setOpenCloseConf] = useState(false);
 
@@ -49,7 +41,8 @@ export default function SetMenuRegisterPage() {
   >("all");
 
   const [menus, setMenus] = useState<SetMenuListItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
 
   const filteredMenus = useMemo<SetMenuListItem[]>(() => {
     let list = menus;
@@ -78,6 +71,8 @@ export default function SetMenuRegisterPage() {
   }, []);
 
   useEffect(() => {
+    if (!hasSearched) return;
+
     const load = async () => {
       setLoading(true);
       const response = await searchSetMenus({
@@ -98,7 +93,7 @@ export default function SetMenuRegisterPage() {
     };
 
     load();
-  }, [condition]);
+  }, [condition, hasSearched]);
 
   return (
     <div className="page-content gap-6">
@@ -120,8 +115,8 @@ export default function SetMenuRegisterPage() {
             >
               <option value="">都道府県を選択</option>
               {PREFECTURES.map((p) => (
-                <option key={p} value={p}>
-                  {p}
+                <option key={p.value} value={p.value}>
+                  {p.label}
                 </option>
               ))}
             </select>
@@ -197,6 +192,7 @@ export default function SetMenuRegisterPage() {
           <button
             className="button-primary px-8"
             onClick={() => {
+              setHasSearched(true);
               setCondition({
                 prefecture: prefectureInput,
                 salonName: salonNameInput,
@@ -212,6 +208,8 @@ export default function SetMenuRegisterPage() {
           <button
             className="button-secondary px-8"
             onClick={() => {
+              setHasSearched(false);
+              setMenus([]);
               setPrefectureInput("");
               setSalonNameInput("");
               setMenuNameInput("");
@@ -263,57 +261,63 @@ export default function SetMenuRegisterPage() {
 
         <div className="section-divider--tight" />
 
-        {loading && (
+        {hasSearched && loading && (
           <div className="text-center text-gray-400 py-6">
             読み込み中...
           </div>
         )}
 
-        {!loading &&
-          filteredMenus.map((m, i) => (
-          <div key={m.id}>
-            <div
-              className="grid grid-cols-[60px_1fr_1fr_160px_200px_100px] items-center py-2 px-6 cursor-pointer hover:bg-gray-50"
-              onClick={() => toggleCheck(m.id)}
-            >
-              <div
-                className="flex justify-center"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <input
-                  type="checkbox"
-                  checked={checkedIds.includes(m.id)}
-                  onChange={() => toggleCheck(m.id)}
-                />
-              </div>
-
-              <div>{m.salonName}</div>
-              <div>{m.menuName}</div>
-              <div className="text-right">
-                {m.price != null ? `¥ ${m.price.toLocaleString()}` : "—"}
-              </div>
-              <div className="text-center">{m.period}</div>
-              <div className="flex justify-center">
-                <button
-                  type="button"
-                  className="button-secondary button-xs"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    router.push(`./setmenu/${m.id}`);
-                  }}
-                >
-                  詳細
-                </button>
-              </div>
-            </div>
-
-            {i !== filteredMenus.length - 1 && (
-              <div className="section-divider--tight" />
-            )}
+        {!hasSearched && !loading && (
+          <div className="text-center text-gray-400 py-6">
+            条件を入力して「検索」を押してください
           </div>
-        ))}
+        )}
 
-        {!loading && filteredMenus.length === 0 && (
+        {hasSearched && !loading &&
+          filteredMenus.map((m, i) => (
+            <div key={m.id}>
+              <div
+                className="grid grid-cols-[60px_1fr_1fr_160px_200px_100px] items-center py-2 px-6 cursor-pointer hover:bg-gray-50"
+                onClick={() => toggleCheck(m.id)}
+              >
+                <div
+                  className="flex justify-center"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checkedIds.includes(m.id)}
+                    onChange={() => toggleCheck(m.id)}
+                  />
+                </div>
+
+                <div>{m.salonName}</div>
+                <div>{m.menuName}</div>
+                <div className="text-right">
+                  {m.price != null ? `¥ ${m.price.toLocaleString()}` : "—"}
+                </div>
+                <div className="text-center">{m.period}</div>
+                <div className="flex justify-center">
+                  <button
+                    type="button"
+                    className="button-secondary button-xs"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      router.push(`./setmenu/${m.id}`);
+                    }}
+                  >
+                    詳細
+                  </button>
+                </div>
+              </div>
+
+              {i !== filteredMenus.length - 1 && (
+                <div className="section-divider--tight" />
+              )}
+            </div>
+          ))}
+
+        {hasSearched && !loading && filteredMenus.length === 0 && (
           <div className="text-center text-gray-400 py-6">
             該当するメニューがありません
           </div>

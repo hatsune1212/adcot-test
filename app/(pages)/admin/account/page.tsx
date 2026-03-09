@@ -38,9 +38,7 @@ export default function AdminAccountPage() {
       const response = await getAdminAccount();
       setLoading(false);
       if (response.code !== 200 || !response.data) {
-        showError([
-          response.message ?? "アカウント情報の取得に失敗しました。",
-        ]);
+        showError([response.message ?? "アカウント情報の取得に失敗しました。"]);
         return;
       }
       setAdminId(response.data.id);
@@ -62,7 +60,6 @@ export default function AdminAccountPage() {
       name,
       email,
       isActive,
-      password: password || undefined,
     });
 
     if (response.code !== 200) {

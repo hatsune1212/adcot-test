@@ -1,18 +1,14 @@
 "use client";
 
 import { useSearchParams, useRouter } from "next/navigation";
-import { Suspense } from "react";
+import { useState } from "react";
+import Image from "next/image";
+import CommonErrorModal from "@/components/common/modal/CommonErrorModal";
+import { sendUserEmailVerificationCode } from "@/actions/user/account";
 
-function CreateAccountConfirmForm() {
+export default function CreateAccountConfirmForm() {
   const params = useSearchParams();
   const router = useRouter();
-  const handleSendCode = () => {
-    if (!email) return;
-
-    router.push(
-      `/account/confirm/authentication?email=${encodeURIComponent(email)}`,
-    );
-  };
 
   const email = params.get("email") ?? "";
   const lastName = params.get("lastName") ?? "";
@@ -24,6 +20,10 @@ function CreateAccountConfirmForm() {
   const birthDay = params.get("birthDay") ?? "";
   const gender = params.get("gender") ?? "";
   const phone = params.get("phone") ?? "";
+
+  const [loading, setLoading] = useState(false);
+  const [errorMessages, setErrorMessages] = useState<string[]>([]);
+  const [isErrorOpen, setIsErrorOpen] = useState(false);
 
   const query = new URLSearchParams({
     email,
@@ -38,108 +38,126 @@ function CreateAccountConfirmForm() {
     phone,
   }).toString();
 
+  const handleSendCode = async () => {
+    if (!email) return;
+
+    setLoading(true);
+    const response = await sendUserEmailVerificationCode({ email });
+    setLoading(false);
+
+    if (response.code === 200) {
+      router.push(`/account/confirm/authentication?${query}`);
+    } else {
+      setErrorMessages([
+        response.message ??
+          "認証コードの送信に失敗しました。時間をおいて再度お試しください。",
+      ]);
+      setIsErrorOpen(true);
+    }
+  };
+
   return (
-    <div className="page-root">
-      <div className="page-inner">
-        <div className="page-content">
-          <h1 className="text-m-bold">会員情報の確認</h1>
-          <div className="section-divider--tight" />
-
-          <div
-            className="border border-gray-300 rounded-md bg-gray-200
-                          flex items-center justify-center h-18 text-m-medium"
-          >
-            ロゴ/説明画像
-          </div>
-
-          <div className="card text-center gap-2">
-            <button
-              type="button"
-              className="button-secondary w-full"
-              onClick={handleSendCode}
-            >
-              認証コードを送信
-            </button>
-            <p className="text-s-medium">
-              ご登録のメールアドレスに認証コードを送信します
-              <br />
-              「adcot.co.jp」からの受信を許可してください
-            </p>
-          </div>
-
-          <div className="card space-y-2">
-            <div className="field">
-              <p className="text-m-bold">メールアドレス / ログインID</p>
-              <p className="text-m-medium px-4">{email}</p>
+    <>
+      <div className="page-root min-h-screen bg-[#FFFCF5] flex flex-col">
+        <div className="page-inner flex-1 flex flex-col pb-0">
+          <div className="page-content account-create-page gap-6 flex-1 pb-28">
+            <div className="rounded-md flex items-center justify-center h-18 text-m-medium">
+              <Image
+                src="/images/user/adcot_logo.png"
+                alt="adcot ロゴ"
+                width={200}
+                height={40}
+                className="object-contain"
+              />
             </div>
 
-            <div className="field">
-              <p className="text-m-bold">パスワード</p>
-              <p className="text-m-medium px-4">***************</p>
-              <p className="text-s-medium text-gray-500">
-                セキュリティ保護のため表示していません
+            <div className="card space-y-2 max-w-[360px] mx-auto text-center">
+              {/* 名前 */}
+              <div className="field">
+                <div className="header-row justify-center flex-col gap-5 text-center">
+                  <Image
+                    src="/images/user/account-icon6.png"
+                    alt=""
+                    width={40}
+                    height={40}
+                    className="object-contain"
+                  />
+                  <p className="text-m-medium">
+                    {lastName} {firstName}（{lastKana}
+                    {firstKana}）
+                  </p>
+                </div>
+              </div>
+
+              {/* 生年月日・性別（横並び・値のみ） */}
+              <div className="field">
+                <div className="flex justify-center items-center gap-3">
+                  <p className="text-m-medium text-center">
+                    {birthYear}年{birthMonth}月{birthDay}日
+                  </p>
+                  <p className="text-m-medium text-center">{gender}</p>
+                </div>
+              </div>
+
+              {/* 電話番号 */}
+              <div className="field">
+                <p className="text-m-medium break-words">{phone}</p>
+              </div>
+
+              {/* メールアドレス */}
+              <div className="field">
+                <p className="text-m-medium break-words">{email}</p>
+              </div>
+            </div>
+
+            <div className="gap-2 text-center max-w-[360px] mx-auto">
+              <label className="account-step-title">
+                こちらでアカウントを作成します<br></br>よろしいですか？
+              </label>
+              <p className="text-s-medium text-[#4E4E4E]">
+                ご登録のメールアドレスに認証コードを送信します。
+                <br />
+                「adcot.co.jp」からの受信を許可してください。
               </p>
             </div>
+          </div>
+        </div>
 
-            <div className="field">
-              <p className="text-m-bold">お名前</p>
-              <p className="text-m-medium px-4">
-                {lastName} {firstName}
-              </p>
-              <p className="text-m-medium px-4">
-                {lastKana} {firstKana}
-              </p>
-            </div>
-
-            <div className="field">
-              <p className="text-m-bold">生年月日</p>
-              <p className="text-m-medium px-4">
-                {birthYear}年 {birthMonth}月 {birthDay}日
-              </p>
-            </div>
-
-            <div className="field">
-              <p className="text-m-bold">性別</p>
-              <p className="text-m-medium px-4">{gender}</p>
-            </div>
-
-            <div className="field">
-              <p className="text-m-bold">電話番号</p>
-              <p className="text-m-medium px-4">{phone}</p>
+        {/* 下部ボタンエリア（作成画面と同じスタイル） */}
+        <div className="fixed inset-x-0 bottom-0">
+          <div className="bg-white">
+            <div className="max-w-lg mx-auto px-4 pt-4 pb-6">
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => router.push(`/account?${query}`)}
+                  className="flex-1 text-m-bold py-3 rounded-[24px] border border-[#008ACF] text-[#008ACF] bg-white"
+                >
+                  戻る
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSendCode}
+                  disabled={!email || loading}
+                  className={`flex-1 text-m-bold py-3 rounded-[24px] border ${
+                    email && !loading
+                      ? "bg-[#008ACF] border-[#008ACF] text-white"
+                      : "bg-gray-300 border-gray-300 text-gray-500 cursor-not-allowed"
+                  }`}
+                >
+                  認証コードを送信
+                </button>
+              </div>
             </div>
           </div>
-
-          <div className="card gap-2 text-center">
-            <button
-              type="button"
-              className="button-secondary w-full"
-              onClick={handleSendCode}
-            >
-              認証コードを送信
-            </button>
-            <p className="text-s-medium">
-              ご登録のメールアドレスに認証コードを送信します
-              <br />
-              「adcot.co.jp」からの受信を許可してください
-            </p>
-          </div>
-
-          <button
-            className="button-secondary"
-            onClick={() => router.push(`/account?${query}`)}
-          >
-            戻る
-          </button>
         </div>
       </div>
-    </div>
-  );
-}
 
-export default function CreateAccountConfirmPage() {
-  return (
-    <Suspense fallback={<div className="text-center p-10">Loading...</div>}>
-      <CreateAccountConfirmForm />
-    </Suspense>
-  )
+      <CommonErrorModal
+        isOpen={isErrorOpen}
+        messages={errorMessages}
+        onClose={() => setIsErrorOpen(false)}
+      />
+    </>
+  );
 }

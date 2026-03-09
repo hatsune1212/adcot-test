@@ -5,42 +5,34 @@ import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import CommonErrorModal from "@/components/common/modal/CommonErrorModal";
+import { userLogin } from "@/actions/user/auth";
 
-export default function LoginPage() {
+export default function UserLoginPage() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
-
+  const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
   const [errorMessages, setErrorMessages] = useState<string[]>([]);
   const [isErrorOpen, setIsErrorOpen] = useState(false);
 
-  const onLogin = () => {
-    const errors: string[] = [];
-
-    if (!email) {
-      errors.push("メールアドレスを入力してください。");
+  const login = async () => {
+    setLoading(true);
+    const response = await userLogin(email, password);
+    setLoading(false);
+    if (response.code === 200) {
+      router.push("../salon");
+    } else if (response.message) {
+      alert(response.message);
+    } else {
+      alert("ログインに失敗しました。\n時間が経ってから再度お試しください。");
     }
-
-    if (!password) {
-      errors.push("パスワードを入力してください。");
-    }
-
-    if (errors.length > 0) {
-      setErrorMessages(errors);
-      setIsErrorOpen(true);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      return;
-    }
-
-    // 本来はここでログインAPI
-    router.push("/salon");
   };
 
   return (
     <>
-      <div className="page-root">
+      <div className="page-root min-h-screen bg-[#FFFCF5]">
         <div className="page-inner">
           <div className="page-content gap-5">
             <div className="card gap-6">
@@ -87,7 +79,8 @@ export default function LoginPage() {
 
             <button
               className="button-primary text-m-bold w-full"
-              onClick={onLogin}
+              disabled={loading || email.length === 0 || password.length === 0}
+              onClick={login}
             >
               ログイン
             </button>

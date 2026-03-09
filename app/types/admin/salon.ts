@@ -14,7 +14,6 @@ export type SalonListItem = {
 export type SalonSearchParams = {
     id?: string;                // サロンID（displayId 部分一致など）
     name?: string;
-    shopId?: string;
     types?: CategoryKey[];      
     status?: "すべて" | SalonStatus;
     page?: number;

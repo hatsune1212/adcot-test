@@ -142,10 +142,10 @@ body {
 
   /* Forms */
   .input {
-    @apply rounded-[10px]
+    @apply rounded-[8px]
            border border-gray-200
            bg-gray-50
-           px-2 py-1.5
+           px-2 py-2
            text-[12px] text-gray-900
            transition
            placeholder:text-gray-400
@@ -153,6 +153,18 @@ body {
            focus:bg-white
            focus:outline-none
            focus:ring-2 focus:ring-indigo-200;
+  }
+
+  /* アカウント作成画面: input を白背景・枠線 #FFF3DB に */
+  .account-create-page .input {
+    background-color: #fff;
+    border: 2px solid #fff3db;
+  }
+
+  /* アカウント作成画面: 各ステップのタイトルラベルを統一 */
+  .account-create-page .account-step-title {
+    font-weight: 600;
+    color: #4e4e4e;
   }
 
   /* Lists / tags */

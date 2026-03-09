@@ -11,7 +11,7 @@ export const seedAdminUsers = async () => {
   await prisma.admin.create({
     data: {
       email: "dev@simpleasy.jp",
-      password: await hashPassword("1234"),
+      sub: "f7443af8-e0d1-7054-1e71-9ca661157f21",
       name: "しんぷりーじーテスト",
       role: Role.SuperAdmin,
     },
