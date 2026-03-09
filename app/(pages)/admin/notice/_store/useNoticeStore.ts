@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 type ReadStatus = "未読" | "既読";
-type Category = "新規予約" | "キャンセル";
+export type Category = "新規予約" | "キャンセル";
 
 export type Notice = {
   id: string;
@@ -57,21 +57,21 @@ export const useNoticeStore = create<State>((set) => ({
   markAsRead: (id) =>
     set((state) => ({
       notices: state.notices.map((n) =>
-        n.id === id ? { ...n, readStatus: "既読" } : n
+        n.id === id ? { ...n, readStatus: "既読" } : n,
       ),
     })),
 
   markAsUnread: (id) =>
     set((state) => ({
       notices: state.notices.map((n) =>
-        n.id === id ? { ...n, readStatus: "未読" } : n
+        n.id === id ? { ...n, readStatus: "未読" } : n,
       ),
     })),
 
   markCheckedAs: (ids, status) =>
     set((state) => ({
       notices: state.notices.map((n) =>
-        ids.includes(n.id) ? { ...n, readStatus: status } : n
+        ids.includes(n.id) ? { ...n, readStatus: status } : n,
       ),
     })),
 }));

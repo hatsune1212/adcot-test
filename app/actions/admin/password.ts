@@ -1,9 +1,13 @@
 "use server";
 
 import { PrismaClient, AuthUserType } from "@prisma/client";
-import bcrypt from "bcryptjs";
+import jwt, { JwtPayload } from "jsonwebtoken";
 import crypto from "node:crypto";
 import { AdcotResponse } from "../Response";
+import {
+  AdminSetUserPasswordCommand,
+  CognitoIdentityProviderClient,
+} from "@aws-sdk/client-cognito-identity-provider";
 
 const prisma = new PrismaClient();
 
@@ -13,6 +17,10 @@ const PASSWORD_MAX = 64;
 const ALLOWED_PASSWORD_CHARS =
   /^[A-Za-z0-9!"#$%&()*+,\-./:;<=>?@[\]\\^_`{|}~]+$/;
 const ALLOWED_PASSWORD_SYMBOLS = /[!"#$%&()*+,\-./:;<=>?@[\]\\^_`{|}~]/;
+
+const client = new CognitoIdentityProviderClient({
+  region: "ap-northeast-1",
+});
 
 const isValidPassword = (password: string) => {
   if (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX) {
@@ -93,35 +101,25 @@ export const resetAdminPassword = async (
     };
   }
 
-  const resetToken = await prisma.passwordResetToken.findFirst({
-    where: {
-      token: normalizedToken,
-      authUserType: AuthUserType.admin,
-      used: false,
-      expireAt: { gt: new Date() },
-    },
-  });
-
-  if (!resetToken) {
+  const decoded = jwt.verify(
+    token,
+    process.env.INVITE_TOKEN_SECRET!,
+  ) as JwtPayload;
+  if (!decoded.email) {
     return {
       code: 400,
       data: null,
-      message: "再設定リンクが無効か期限切れです。",
+      message: "invalid token.",
     };
   }
-
-  const hashed = await bcrypt.hash(newPassword, 10);
-
-  await prisma.$transaction([
-    prisma.admin.update({
-      where: { id: resetToken.authUserId },
-      data: { password: hashed },
+  await client.send(
+    new AdminSetUserPasswordCommand({
+      UserPoolId: process.env.COGNITO_USER_POOL_ID!,
+      Username: decoded.email,
+      Password: newPassword,
+      Permanent: true,
     }),
-    prisma.passwordResetToken.update({
-      where: { id: resetToken.id },
-      data: { used: true },
-    }),
-  ]);
+  );
 
   return {
     code: 200,

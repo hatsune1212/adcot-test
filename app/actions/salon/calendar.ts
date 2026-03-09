@@ -103,9 +103,7 @@ export const saveCalendarSetting = async (data: CalendarSetting) => {
     };
   }
   // フロントで曜日がindexで渡されてくる → mon, tue, wed, ...の保存可能な形式に変換
-  const regularHolidays = data.regularHolidays.map(
-    (idx) => WEEKDAY_KEYS[idx],
-  );
+  const regularHolidays = data.regularHolidays.map((idx) => WEEKDAY_KEYS[idx]);
   // フロントで受け取ったデータを保存可能な形式に変換
   const payload = {
     bussinessStartTime: toTimeDate(data.openTime),
@@ -118,7 +116,7 @@ export const saveCalendarSetting = async (data: CalendarSetting) => {
           times: data.calendar.times,
           matrix: data.calendar.matrix,
         }
-      : null,
+      : undefined,
   };
   // データがあったらupdate、なかったらcreateする
   const existing = await prisma.shopCalenderSetting.findFirst({

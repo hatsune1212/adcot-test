@@ -12,7 +12,6 @@ export default function PasswordSettingPage() {
   const type = searchParams.get("type") ?? "salon";
   const token = searchParams.get("token") ?? "";
 
-  const backToLogin = type === "admin" ? "/admin/login" : "/salon/login";
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [openDone, setOpenDone] = useState(false);
@@ -113,7 +112,7 @@ export default function PasswordSettingPage() {
         </div>
         <CommonPWDone
           isOpen={openDone}
-          onGoLogin={() => router.push(backToLogin)}
+          onGoLogin={() => router.push("/salon/login")}
         />
       </div>
     </div>
