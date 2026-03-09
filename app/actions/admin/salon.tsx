@@ -13,8 +13,18 @@ import type {
   SalonsResult,
 } from "@/types/admin/salon";
 import type { CategoryKey } from "@/shared/categories";
+import {
+  CognitoIdentityProviderClient,
+  AdminCreateUserCommand,
+} from "@aws-sdk/client-cognito-identity-provider";
+import { sendEmail } from "@/lib/ses";
+import jwt from "jsonwebtoken";
 
 const PAGE_SIZE_DEFAULT = 30;
+
+const client = new CognitoIdentityProviderClient({
+  region: "ap-northeast-1",
+});
 
 // DBから取ってきたIDをフロント表示用のIDに変換する関数
 function toDisplayId(id: number): string {
@@ -72,14 +82,14 @@ function toDisplaySalonInfo(s: {
 // フロントで送られてくるtypeとサロンのカテゴリーが一つでも一致していたらtrueで表示に残す
 function shopMatchesTypes(
   category: unknown,
-  filterTypes: CategoryKey[]
+  filterTypes: CategoryKey[],
 ): boolean {
   const arr = Array.isArray(category) ? category : [];
   return filterTypes.some((t) => arr.includes(t));
 }
 
 export const salons = async (
-  params: SalonSearchParams = {}
+  params: SalonSearchParams = {},
 ): Promise<AdcotResponse<SalonsResult | null>> => {
   if (!(await hasPermission([Role.SuperAdmin]))) {
     return {
@@ -106,8 +116,7 @@ export const salons = async (
       where.available = params.status === "有効";
     }
     // typesがあるか確認
-    const hasTypesFilter =
-      params.types != null && params.types.length > 0;
+    const hasTypesFilter = params.types != null && params.types.length > 0;
     // typesがある場合の検索
     if (hasTypesFilter) {
       const rows = await prisma.shop.findMany({
@@ -121,13 +130,13 @@ export const salons = async (
         },
       });
       const filtered = rows.filter((row) =>
-        shopMatchesTypes(row.category, params.types!)
+        shopMatchesTypes(row.category, params.types!),
       );
       const total = filtered.length;
       const start = (page - 1) * pageSize;
       const pageRows = filtered.slice(start, start + pageSize);
       const list: SalonListItem[] = pageRows.map((row) =>
-        toDisplaySalonInfo(row)
+        toDisplaySalonInfo(row),
       );
       return {
         code: 200,
@@ -177,7 +186,7 @@ export const salons = async (
 };
 
 export const getSalonDetail = async (
-  id: string
+  id: string,
 ): Promise<AdcotResponse<SalonDetail | null>> => {
   if (!(await hasPermission([Role.SuperAdmin]))) {
     return { code: 401, data: null, message: "Permission denied" };
@@ -210,7 +219,7 @@ export const getSalonDetail = async (
 };
 
 export const createSalon = async (
-  data: SalonCreateParams
+  data: SalonCreateParams,
 ): Promise<AdcotResponse<SalonDetail | null>> => {
   if (!(await hasPermission([Role.SuperAdmin]))) {
     return { code: 401, data: null, message: "Permission denied" };
@@ -221,7 +230,7 @@ export const createSalon = async (
   const prisma = new PrismaClient();
   try {
     // すでに同じemailが存在しないか確認
-    if (data.email?.trim()) {
+    if (data.email.trim()) {
       const existing = await prisma.shop.findFirst({
         where: { email: data.email.trim() },
       });
@@ -233,11 +242,47 @@ export const createSalon = async (
         };
       }
     }
+    const result = await client.send(
+      new AdminCreateUserCommand({
+        UserPoolId: process.env.COGNITO_USER_POOL_ID!,
+        Username: data.email,
+        UserAttributes: [
+          {
+            Name: "email",
+            Value: data.email,
+          },
+          {
+            Name: "email_verified",
+            Value: "true",
+          },
+        ],
+        MessageAction: "SUPPRESS",
+      }),
+    );
+    const sub = result.User?.Attributes?.find((a) => a.Name === "sub")?.Value;
+    if (!sub) {
+      throw Error("サロンの登録に失敗しました。");
+    }
+    const token = jwt.sign(
+      { email: data.email },
+      process.env.INVITE_TOKEN_SECRET!,
+      {
+        expiresIn: "24h",
+      },
+    );
+    await sendEmail(
+      data.email,
+      "ユーザー作成のお知らせ",
+      `
+      http://localhost:3000/salon/password/initialize?token=${token}
+      `,
+    );
     // 誰がこのsalonを作成したのか残すためcreatedByAdminIdを取得
     const createdByAdminId = await getAuthenticatedAdminId();
-    const createData: Parameters<PrismaClient["shop"]["create"]>[0]["data"] = {
+    const createData: Prisma.ShopCreateInput = {
       name: data.name.trim(),
-      email: data.email?.trim() || null,
+      sub: sub,
+      email: data.email.trim(),
       tel: data.tel?.trim() || null,
       category: data.types,
       available: data.status === "有効",
@@ -245,10 +290,6 @@ export const createSalon = async (
       createdByAdminId: createdByAdminId ?? undefined,
       public: false,
     };
-    // パスワードは本来、保存時にパスワード再設定のメールを送信
-    // if (data.password?.trim()) {
-    //   createData.password = await hashPassword(data.password.trim());
-    // }
     const created = await prisma.shop.create({
       data: createData,
     });
@@ -268,7 +309,7 @@ export const createSalon = async (
 
 export const updateSalon = async (
   id: string,
-  data: SalonUpdateParams
+  data: SalonUpdateParams,
 ): Promise<AdcotResponse<SalonDetail | null>> => {
   if (!(await hasPermission([Role.SuperAdmin]))) {
     return { code: 401, data: null, message: "Permission denied" };
@@ -326,9 +367,7 @@ export const updateSalon = async (
   }
 };
 
-export const deleteSalon = async (
-  id: string
-): Promise<AdcotResponse<null>> => {
+export const deleteSalon = async (id: string): Promise<AdcotResponse<null>> => {
   if (!(await hasPermission([Role.SuperAdmin]))) {
     return { code: 401, data: null, message: "Permission denied" };
   }
@@ -348,8 +387,7 @@ export const deleteSalon = async (
     return {
       code: 500,
       data: null,
-      message:
-        e instanceof Error ? e.message : "サロンの削除に失敗しました。",
+      message: e instanceof Error ? e.message : "サロンの削除に失敗しました。",
     };
   }
 };

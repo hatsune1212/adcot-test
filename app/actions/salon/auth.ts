@@ -1,10 +1,14 @@
 "use server";
 
 import { AdcotResponse } from "../Response";
-import bcrypt from "bcryptjs";
+import crypto from "crypto";
 import jwt, { JwtPayload } from "jsonwebtoken";
 import { cookies } from "next/headers";
 import { prisma } from "./prisma";
+import {
+  AdminInitiateAuthCommand,
+  CognitoIdentityProviderClient,
+} from "@aws-sdk/client-cognito-identity-provider";
 
 export const getAuthenticatedShopId = async (): Promise<number | null> => {
   const ACCESS_TOKEN_SECRET = process.env.ACCESS_TOKEN_SECRET;
@@ -19,7 +23,10 @@ export const getAuthenticatedShopId = async (): Promise<number | null> => {
   }
 
   try {
-    const decoded = jwt.verify(accessToken, ACCESS_TOKEN_SECRET) as JwtPayload & {
+    const decoded = jwt.verify(
+      accessToken,
+      ACCESS_TOKEN_SECRET,
+    ) as JwtPayload & {
       shopId?: unknown;
     };
     const shopId =
@@ -49,23 +56,38 @@ export const salonLogin = async (
       message: "Internal Server Error.",
     };
   }
+  const hash = crypto
+    .createHmac("sha256", process.env.COGNITO_CLIENT_SECRET!)
+    .update(email + process.env.COGNITO_CLIENT_ID!)
+    .digest("base64");
+  const command = new AdminInitiateAuthCommand({
+    UserPoolId: process.env.COGNITO_USER_POOL_ID!,
+    ClientId: process.env.COGNITO_CLIENT_ID!,
+    AuthFlow: "ADMIN_NO_SRP_AUTH",
+    AuthParameters: {
+      USERNAME: email,
+      PASSWORD: password,
+      SECRET_HASH: hash,
+    },
+  });
+
+  const client = new CognitoIdentityProviderClient({
+    region: "ap-northeast-1",
+  });
+
+  const result = await client.send(command);
+
+  const idToken = result.AuthenticationResult?.IdToken!;
+
+  const data = jwt.decode(idToken) as any;
+
+  const sub = data.sub;
 
   const shop = await prisma.shop.findFirst({
-    where: { email },
+    where: { sub },
   });
 
   if (!shop || !shop.available) {
-    return {
-      code: 404,
-      data: null,
-      message: "メールアドレスかパスワードが間違えています。",
-    };
-  }
-
-  const isValid =
-    shop.password && (await bcrypt.compare(password, shop.password));
-
-  if (!isValid) {
     return {
       code: 404,
       data: null,

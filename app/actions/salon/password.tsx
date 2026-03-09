@@ -4,6 +4,15 @@ import { PrismaClient, AuthUserType } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
 import { AdcotResponse } from "../Response";
+import jwt, { JwtPayload } from "jsonwebtoken";
+import {
+  CognitoIdentityProviderClient,
+  AdminSetUserPasswordCommand,
+} from "@aws-sdk/client-cognito-identity-provider";
+
+const client = new CognitoIdentityProviderClient({
+  region: "ap-northeast-1",
+});
 
 const prisma = new PrismaClient();
 
@@ -123,6 +132,40 @@ export const resetSalonPassword = async (
     }),
   ]);
 
+  return {
+    code: 200,
+    data: null,
+    message: null,
+  };
+};
+
+export const initSalonPassword = async (
+  token: string,
+  newPassword: string,
+): Promise<AdcotResponse<never>> => {
+  const decoded = jwt.verify(
+    token,
+    process.env.INVITE_TOKEN_SECRET!,
+  ) as JwtPayload & {
+    shopId?: unknown;
+  };
+  if (!decoded.email) {
+    return {
+      code: 400,
+      data: null,
+      message: "invalid token.",
+    };
+  }
+  console.log(decoded.email);
+  const result = await client.send(
+    new AdminSetUserPasswordCommand({
+      UserPoolId: process.env.COGNITO_USER_POOL_ID!,
+      Username: decoded.email,
+      Password: newPassword,
+      Permanent: true,
+    }),
+  );
+  console.log(result);
   return {
     code: 200,
     data: null,
